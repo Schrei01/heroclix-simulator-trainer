@@ -56,6 +56,8 @@ final class ScenarioCodec {
               'height': figure.footprint.height,
             },
             'speed': figure.speed,
+            if (figure.speedPower != null)
+              'speedPower': figure.speedPower!.name,
             'range': figure.range,
             'visionAbilities': [
               for (final a
@@ -248,6 +250,8 @@ final class ScenarioCodec {
           'position',
           'footprint',
           'speed',
+          if (version == 5 && value is Map && value.containsKey('speedPower'))
+            'speedPower',
           'range',
           if (version != 1) ...['visionAbilities', 'size'],
           if (version == 3 || version == 4 || version == 5) 'movementAbilities',
@@ -304,6 +308,12 @@ final class ScenarioCodec {
             );
           }
         }
+        final power = SpeedPower.values
+            .where((p) => p.name == data['speedPower'])
+            .firstOrNull;
+        if (data.containsKey('speedPower') && power == null) {
+          throw const FormatException('Poder de velocidad desconocido.');
+        }
         final figure = Character(
           id: id,
           label: data['label'] as String,
@@ -315,6 +325,7 @@ final class ScenarioCodec {
               width: integer(footprint['width'], 1, 40),
               height: integer(footprint['height'], 1, 40),
             ),
+            speedPower: power,
             speed: integer(data['speed'], 0, 99),
             range: integer(data['range'], 0, 99),
             abilities: abilities,

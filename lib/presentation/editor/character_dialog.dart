@@ -8,6 +8,7 @@ import '../../domain/characters/vision_ability.dart';
 import '../../domain/characters/team.dart';
 import 'editor_controller.dart';
 import 'improvement_matrix.dart';
+import 'speed_power_picker.dart';
 
 String patternName(TeamPattern pattern) => switch (pattern) {
   TeamPattern.solid => 'Liso',
@@ -94,7 +95,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
   late Set<VisionAbility> _abilities;
   late FigureSize _size;
   late Set<MovementAbility> _movementAbilities;
-  final _improvements = GlobalKey();
+  SpeedPower? _power;
   bool _duplicate = false;
   String? _error;
   @override
@@ -112,6 +113,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
     _abilities = {...?figure?.abilities};
     _size = figure?.size ?? FigureSize.normal;
     _movementAbilities = {...?figure?.movementAbilities};
+    _power = figure?.speedPower;
   }
 
   @override
@@ -129,6 +131,88 @@ class _CharacterDialogState extends State<CharacterDialog> {
         : null;
   }
 
+  Future<void> _choose({required bool pac}) async {
+    FocusScope.of(context).unfocus();
+    final en = Localizations.localeOf(context).languageCode == 'en';
+    final movement = {..._movementAbilities};
+    final targeting = {..._abilities};
+    var power = _power;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, update) {
+          void toggle<T>(Set<T> set, T item) => update(() {
+            if (!set.remove(item)) {
+              set.add(item);
+            }
+          });
+          final content = pac
+              ? SpeedPowerPicker(
+                  selected: power,
+                  onChange: (p) => update(() => power = p),
+                )
+              : ImprovementMatrix(
+                  movement: movement,
+                  targeting: targeting,
+                  onMove: (a) => toggle(movement, a),
+                  onTarget: (a) => toggle(targeting, a),
+                );
+          final actions = [
+            TextButton(
+              key: const ValueKey('picker-cancel'),
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(en ? 'Cancel' : 'Cancelar'),
+            ),
+            FilledButton(
+              key: const ValueKey('picker-accept'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(en ? 'Accept' : 'Aceptar'),
+            ),
+          ];
+          if (MediaQuery.textScalerOf(context).scale(14) > 20 ||
+              MediaQuery.sizeOf(context).height < 360) {
+            return _ScrollableFormDialog(
+              title: const SizedBox.shrink(),
+              content: content,
+              actions: actions,
+            );
+          }
+          return Dialog(
+            insetPadding: const EdgeInsets.all(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
+                      child: content,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Wrap(spacing: 12, children: actions),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (!mounted || accepted != true) return;
+    setState(() {
+      if (pac) {
+        _power = power;
+      } else {
+        _movementAbilities = movement;
+        _abilities = targeting;
+      }
+    });
+  }
+
   void _save() {
     if (!_form.currentState!.validate()) return;
     final data = CharacterDraft(
@@ -136,6 +220,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
       teamId: _team,
       position: CellCoordinate.parse(_position.text),
       footprint: _footprint,
+      speedPower: _power,
       speed: int.parse(_speed.text.trim()),
       range: int.parse(_range.text.trim()),
       abilities: _abilities,
@@ -199,22 +284,41 @@ class _CharacterDialogState extends State<CharacterDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  key: const ValueKey('jump-improvements'),
-                  onPressed: () {
-                    FocusScope.of(context).unfocus();
-                    Scrollable.ensureVisible(
-                      _improvements.currentContext!,
-                      duration: const Duration(milliseconds: 240),
-                      alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
-                    );
-                  },
-                  icon: const Icon(Icons.tune),
-                  label: Text(tr('Ir a mejoras', 'Jump to abilities')),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  OutlinedButton.icon(
+                    key: const ValueKey('jump-improvements'),
+                    onPressed: () => _choose(pac: false),
+                    icon: const Icon(Icons.tune, size: 18),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    label: Text(
+                      '${tr("Mejoras", "Abilities")} · ${_movementAbilities.where((a) => a != MovementAbility.other).length + _abilities.where((a) => a != VisionAbility.other).length}',
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('open-pac'),
+                    onPressed: () => _choose(pac: true),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    icon: Icon(
+                      Icons.bolt,
+                      color: _power == null ? null : Color(_power!.details.$2),
+                      size: 20,
+                    ),
+                    label: const Text('PAC'),
+                  ),
+                ],
               ),
+              if (_power != null)
+                Text(
+                  '${tr("Velocidad", "Speed")} · ${_power!.details.$1}',
+                  key: const ValueKey('selected-speed-power'),
+                ),
               const SizedBox(height: 12),
               TextFormField(
                 key: const ValueKey('character-name'),
@@ -379,22 +483,6 @@ class _CharacterDialogState extends State<CharacterDialog> {
                   ),
                 ),
               const SizedBox(height: 8),
-              const Divider(height: 32),
-              ImprovementMatrix(
-                key: _improvements,
-                movement: _movementAbilities,
-                targeting: _abilities,
-                onMove: (a) => setState(() {
-                  if (!_movementAbilities.remove(a)) {
-                    _movementAbilities.add(a);
-                  }
-                }),
-                onTarget: (a) => setState(() {
-                  if (!_abilities.remove(a)) {
-                    _abilities.add(a);
-                  }
-                }),
-              ),
               const Divider(height: 24),
               if (widget.character != null && !_duplicate)
                 Wrap(

@@ -201,7 +201,7 @@ void main() {
       await t.pumpAndSettle();
       await openFigure(t);
       expect(find.byKey(const ValueKey('allow-study-position')), findsNothing);
-      expect(find.byKey(const ValueKey('ability-blocking')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ability-blocking')), findsNothing);
       await press(t, 'jump-improvements');
       await press(t, 'ability-blocking');
       await press(t, 'movement-ability-blocking');
@@ -217,6 +217,18 @@ void main() {
         find.byKey(const ValueKey('movement-ability-other')),
         findsNothing,
       );
+      await press(t, 'picker-accept');
+      await press(t, 'jump-improvements');
+      await press(t, 'ability-blocking');
+      await press(t, 'picker-cancel');
+      expect(find.text('Mejoras · 2'), findsOneWidget);
+      await press(t, 'open-pac');
+      await press(t, 'pac-runningShot');
+      await press(t, 'picker-accept');
+      await press(t, 'open-pac');
+      await press(t, 'pac-charge');
+      await press(t, 'picker-cancel');
+      expect(find.text('Velocidad · Running Shot'), findsOneWidget);
       await edit(t, 'character-position', 'B1');
       await press(t, 'save-character');
       expect(find.byType(CharacterDialog), findsOneWidget);
@@ -228,6 +240,14 @@ void main() {
         c.value.characters.all.single.movementAbilities.single.name,
         'elevated',
       );
+      expect(c.value.characters.all.single.speedPower?.name, 'runningShot');
+      await openFigure(t);
+      expect(find.text('Velocidad · Running Shot'), findsOneWidget);
+      await press(t, 'open-pac');
+      await press(t, 'pac-none');
+      await press(t, 'picker-accept');
+      await press(t, 'save-character');
+      expect(c.value.characters.all.single.speedPower, isNull);
       await openFigure(t);
       expect(find.text('Mejoras · 2'), findsOneWidget);
     },

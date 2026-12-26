@@ -123,6 +123,7 @@ void main() {
     await t.pumpAndSettle();
     await press(t, 'jump-improvements');
     await press(t, 'movement-ability-characters');
+    await press(t, 'picker-accept');
     await press(t, 'save-character');
     expect(c.value.characters.byId('figure-1')!.movementAbilities, {
       MovementAbility.characters,

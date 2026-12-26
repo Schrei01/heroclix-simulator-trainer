@@ -49,6 +49,22 @@ final class Footprint {
   int get hashCode => Object.hash(width, height);
 }
 
+/// PAC speed slot. The identifier is persisted independently of movement abilities.
+enum SpeedPower {
+  flurry,
+  leapClimb,
+  phasingTeleport,
+  earthboundNeutralized,
+  charge,
+  mindControl,
+  plasticity,
+  forceBlast,
+  sidestep,
+  hypersonicSpeed,
+  stealth,
+  runningShot,
+}
+
 /// Datos editables; velocidad y alcance son anotaciones, no permisos de acción.
 final class CharacterDraft {
   factory CharacterDraft({
@@ -56,6 +72,7 @@ final class CharacterDraft {
     required String teamId,
     required CellCoordinate position,
     Footprint footprint = Footprint.single,
+    SpeedPower? speedPower,
     int speed = 6,
     int range = 4,
     Iterable<VisionAbility> abilities = const [],
@@ -79,6 +96,7 @@ final class CharacterDraft {
       Set.unmodifiable(abilities),
       size,
       Set.unmodifiable(movementAbilities),
+      speedPower,
     );
   }
   const CharacterDraft._(
@@ -91,11 +109,13 @@ final class CharacterDraft {
     this.abilities,
     this.size,
     this.movementAbilities,
+    this.speedPower,
   );
   final String name;
   final String teamId;
   final CellCoordinate position;
   final Footprint footprint;
+  final SpeedPower? speedPower;
   final int speed;
   final int range;
   final Set<VisionAbility> abilities;
@@ -106,6 +126,7 @@ final class CharacterDraft {
     teamId: teamId,
     position: position,
     footprint: footprint,
+    speedPower: speedPower,
     speed: speed,
     range: range,
     abilities: abilities,
@@ -117,6 +138,7 @@ final class CharacterDraft {
     teamId: teamId,
     position: position,
     footprint: footprint,
+    speedPower: speedPower,
     speed: speed,
     range: range,
     abilities: abilities,
@@ -138,6 +160,7 @@ final class Character {
   String get teamId => data.teamId;
   CellCoordinate get position => data.position;
   Footprint get footprint => data.footprint;
+  SpeedPower? get speedPower => data.speedPower;
   int get speed => data.speed;
   int get range => data.range;
   Set<VisionAbility> get abilities => data.abilities;

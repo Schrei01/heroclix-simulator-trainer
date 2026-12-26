@@ -41,6 +41,7 @@ BoardSession publicDiagnosticBoard(BoardSession original) {
           teamId: d.teamId,
           position: d.position,
           footprint: d.footprint,
+          speedPower: d.speedPower,
           speed: d.speed,
           range: d.range,
           abilities: d.abilities,

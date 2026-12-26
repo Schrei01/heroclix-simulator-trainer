@@ -59,6 +59,23 @@ ScenarioDocument sampleDocument() {
 
 void main() {
   const codec = ScenarioCodec();
+  test('PAC opcional viaja con la figura y rechaza poderes desconocidos', () {
+    final map = codec.toMap(sampleDocument());
+    final first = (map['characters'] as List).first as Map;
+    expect(first.containsKey('speedPower'), isFalse);
+    for (final power in SpeedPower.values) {
+      first['speedPower'] = power.name;
+      final doc = codec.fromMap(map);
+      final figure = codec
+          .decode(codec.encode(doc))
+          .session
+          .characters
+          .byId('figure-1')!;
+      expect(figure.data.at(cell('D2')).withTeam('team-2').speedPower, power);
+    }
+    first['speedPower'] = 'unknown';
+    expect(() => codec.fromMap(map), throwsFormatException);
+  });
   test(
     'JSON legible versionado, ida/vuelta completa, determinista y sin cámara',
     () {

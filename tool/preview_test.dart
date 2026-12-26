@@ -117,6 +117,8 @@ void main() {
     ('increment_invalid', const Size(400, 900), null),
     ('increment_delete', const Size(400, 900), null),
     ('increment_character', const Size(400, 900), null),
+    ('increment_character_pac', const Size(360, 800), null),
+    ('increment_character_sheet', const Size(360, 800), null),
     ('transition_portrait', const Size(400, 900), null),
     ('transition_landscape', const Size(1000, 700), null),
     ('transition_compact', const Size(320, 568), null),
@@ -674,7 +676,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Abrir editor'));
         await tester.pumpAndSettle();
-        if (name == 'increment_delete' || name == 'increment_character') {
+        if (name == 'increment_delete' || name.startsWith('increment_character')) {
           persistent.saveCharacter(
             CharacterDraft(
               name: 'Figura',
@@ -683,12 +685,19 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          if (name == 'increment_character') {
+          if (name.startsWith('increment_character')) {
             await press(tester, 'edit-character');
-            await press(tester, 'jump-improvements');
-            await tester.tap(find.byKey(const ValueKey('ability-blocking')));
-            await tester.tap(find.byKey(const ValueKey('movement-ability-elevated')));
-            await tester.pumpAndSettle();
+            if (name == 'increment_character') {
+              await press(tester, 'jump-improvements');
+              await tester.tap(find.byKey(const ValueKey('ability-blocking')));
+              await tester.tap(find.byKey(const ValueKey('movement-ability-elevated')));
+              await tester.pumpAndSettle();
+            } else {
+              await press(tester, 'open-pac');
+              await tester.tap(find.byKey(const ValueKey('pac-charge')));
+              await tester.pumpAndSettle();
+              if (name.endsWith('_sheet')) await press(tester, 'picker-accept');
+            }
           } else {
             for (var i = 0; i < 2; i++) {
               await tester.tapAt(cellPosition(tester, persistent, 'B2'));

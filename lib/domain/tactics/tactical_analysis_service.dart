@@ -43,6 +43,7 @@ final class TacticalAnalysisService {
           teamId: d.teamId,
           position: position ?? d.position,
           footprint: d.footprint,
+          speedPower: d.speedPower,
           speed: d.speed,
           range: d.range,
           size: d.size,

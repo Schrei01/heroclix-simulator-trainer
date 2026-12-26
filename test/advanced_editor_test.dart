@@ -82,6 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, 'jump-improvements');
     await press(tester, 'ability-blocking');
+    await press(tester, 'picker-accept');
     await press(tester, 'save-character');
     expect(c.value.characters.byId('figure-1')!.abilities, {
       VisionAbility.blocking,

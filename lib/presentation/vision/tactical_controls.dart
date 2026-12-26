@@ -200,6 +200,7 @@ Future<void> _editRange(
       teamId: latest.teamId,
       position: latest.position,
       footprint: latest.footprint,
+      speedPower: latest.speedPower,
       speed: latest.speed,
       range: value,
       abilities: latest.abilities,
