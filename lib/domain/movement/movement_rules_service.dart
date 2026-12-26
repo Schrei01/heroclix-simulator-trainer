@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../board/cell_coordinate.dart';
 import '../characters/character.dart';
 import '../characters/movement_ability.dart';
@@ -11,8 +13,75 @@ import 'movement.dart';
 final class MovementRulesService {
   const MovementRulesService();
 
-  Character? figure(VisionSnapshot world, String id) =>
-      world.characters.where((f) => f.id == id).firstOrNull;
+  Character? figure(
+    VisionSnapshot world,
+    String id, [
+    MovementContext context = const MovementContext(),
+  ]) {
+    final f = world.characters.where((f) => f.id == id).firstOrNull;
+    if (f == null) return null;
+    final active = context.usePower && context.controlTeam == null
+        ? f.speedPower
+        : null;
+    final speed = context.controlTeam != null
+        ? (f.speed + 1) ~/ 2
+        : switch (active) {
+            SpeedPower.charge || SpeedPower.runningShot => (f.speed + 1) ~/ 2,
+            SpeedPower.sidestep => 2,
+            SpeedPower.hypersonicSpeed => math.max(0, f.speed - context.spent),
+            _ => f.speed,
+          };
+    final suppressed = f.speedPower == SpeedPower.earthboundNeutralized;
+    return f.forAction(
+      speed: speed,
+      team: context.controlTeam,
+      range: active == SpeedPower.hypersonicSpeed
+          ? (f.range + 1) ~/ 2
+          : f.range,
+      targeting: suppressed ? const [] : f.abilities,
+      movement: {
+        if (!suppressed) ...f.movementAbilities,
+        if (f.speedPower == SpeedPower.leapClimb) ...[
+          MovementAbility.elevated,
+          MovementAbility.outdoorBlocking,
+          MovementAbility.moveThrough,
+        ],
+        if (active == SpeedPower.phasingTeleport) ...[
+          MovementAbility.elevated,
+          MovementAbility.blocking,
+          MovementAbility.characters,
+        ],
+      },
+    );
+  }
+
+  Set<String> neighbors(VisionSnapshot w, Character f) => {
+    for (final other in w.characters)
+      if (other.id != f.id &&
+          other.teamId != f.teamId &&
+          f.occupiedCells.any(
+            (a) => other.occupiedCells.any((b) => adjacent(w, a, b)),
+          ))
+        other.id,
+  };
+
+  int? breakMinimum(VisionSnapshot w, Character f) {
+    if (f.movementAbilities.contains(MovementAbility.characters)) return null;
+    final ids = neighbors(w, f);
+    if (ids.isEmpty) return null;
+    if (f.speedPower == SpeedPower.plasticity) return 2;
+    if (!const {
+          SpeedPower.phasingTeleport,
+          SpeedPower.leapClimb,
+          SpeedPower.hypersonicSpeed,
+        }.contains(f.speedPower) &&
+        w.characters.any(
+          (o) => ids.contains(o.id) && o.speedPower == SpeedPower.plasticity,
+        )) {
+      return 6;
+    }
+    return 4;
+  }
 
   StepEvaluation? scope(
     VisionSnapshot world,
@@ -102,8 +171,14 @@ final class MovementRulesService {
     Character f,
     CellCoordinate anchor, {
     bool referenceOnly = false,
+    Set<String> ignore = const {},
   }) => w.characters
-      .where((other) => other.id != f.id && other.teamId != f.teamId)
+      .where(
+        (other) =>
+            !ignore.contains(other.id) &&
+            other.id != f.id &&
+            other.teamId != f.teamId,
+      )
       .any(
         (other) => (referenceOnly ? [anchor] : f.footprint.cellsAt(anchor)).any(
           (a) => other.occupiedCells.any((b) => adjacent(w, a, b)),
@@ -386,7 +461,7 @@ final class MovementRulesService {
     bool prefix = false,
     List<CellCoordinate> choices = const [],
   }) {
-    final route = List<CellCoordinate>.of(path), f = figure(w, id);
+    final route = List<CellCoordinate>.of(path), f = figure(w, id, context);
     final events = <MovementEvent>[];
     var current = w, mustStop = false;
     var choiceIndex = 0;
@@ -452,24 +527,37 @@ final class MovementRulesService {
         0,
       );
     }
-    final startsBesideEnemy = besideEnemy(w, f, f.position);
-    if (startsBesideEnemy &&
-        !f.movementAbilities.contains(MovementAbility.characters)) {
-      return finish(
-        MovementStatus.notEvaluated,
-        'Debe resolver separación antes de mover. No se tiran dados ni se supone éxito; IM Atravesar también requiere separación.',
-        '10.8',
-        0,
-      );
-    }
-    if (startsBesideEnemy) {
+    final escaped = neighbors(w, f);
+    final minimum = breakMinimum(w, f);
+    if (minimum != null) {
+      final roll = context.breakRoll;
+      if (roll == null) {
+        return finish(
+          MovementStatus.notEvaluated,
+          'Debe resolver separación antes de mover. 1d6 ≥ $minimum.',
+          '10.8',
+          0,
+        );
+      }
+      if (roll < minimum || roll > 6) {
+        return finish(
+          MovementStatus.invalid,
+          'Separación fallida. Termina la acción sin mover ni atacar.',
+          '10.8a',
+          0,
+        );
+      }
       events.add(
         MovementEvent(
           0,
           f.position,
-          '27.5e',
-          'IM Personajes concede separación automática; no se tira un dado.',
+          '10.8',
+          'Separación superada ($roll ≥ $minimum).',
         ),
+      );
+    } else if (escaped.isNotEmpty) {
+      events.add(
+        MovementEvent(0, f.position, '27.5e', 'Separación automática.'),
       );
     }
     for (var i = 1; i < route.length; i++) {
@@ -572,7 +660,13 @@ final class MovementRulesService {
           result.stop ||
           (!f.movementAbilities.contains(MovementAbility.characters) &&
               !f.movementAbilities.contains(MovementAbility.moveThrough) &&
-              besideEnemy(current, f, route[i], referenceOnly: true));
+              besideEnemy(
+                current,
+                f,
+                route[i],
+                referenceOnly: true,
+                ignore: escaped,
+              ));
       if (!mustStop &&
           besideEnemy(current, f, route[i], referenceOnly: true) &&
           (f.movementAbilities.contains(MovementAbility.characters) ||

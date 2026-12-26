@@ -37,6 +37,8 @@ Deshacer revierte el movimiento y los escombros en una sola operación.
 | IM Personajes | Separación automática y paso por enemigos/adyacencia sin detenerse. Conserva otros obstáculos. | 27.5e, p. 86 | M17 |
 | IM Atravesar personajes | Permite pasar junto a enemigos o por ellos; sigue requiriendo separación inicial. | 27.5f, p. 86 | M09, M18 |
 | Bases múltiples | Traslación de orientación fija, referencia en el ancla superior izquierda; verifica todas las partes. Formatos reconocidos de 08. Destino completo libre, dentro y a nivel uniforme. | 24.2a/d, pp. 69–70; 16.5g, p. 42 | M19–M20, M26 |
+| Separación | 1d6 declarado, 4+ normal, 2+ con Plasticity y 6 frente a Plasticity salvo excepciones. El éxito permite volver a pasar junto a esos enemigos. | 10.8 y 27.1g | speed_actions_test |
+| PAC de velocidad | Presupuestos, capacidades temporales, objetivos individuales y retroceso. Véase la guía de uso en README. | 12.6 y 27.1 | speed_actions_test |
 | Alternativas | BFS por primer paso, máximo tres rutas con inicio diferente; costo ordenado y validación completa antes de mostrarlas. | Algoritmo del producto que usa las reglas anteriores | M22–M24 |
 | Comparar posiciones | Snapshots original/futuro separados; vuelve a ejecutar visión y alcance de la ficha. No altera el escenario. | Servicios verificados de 06–08 | Estado/UI |
 
@@ -44,13 +46,13 @@ Deshacer revierte el movimiento y los escombros en una sola operación.
 
 | Condición | Motivo y tratamiento |
 | --- | --- |
-| Separación que requiere dado | §10.8, p. 25. No se simula una tirada ni se supone éxito. IM Atravesar no concede separación automática. IM Personajes sí está verificada. |
+| Separación pendiente de introducir el dado | §10.8, p. 25. No se simula una tirada ni se supone éxito. IM Atravesar no concede separación automática. IM Personajes sí está verificada. |
 | Tamaños Tiny/Giant/Colossal | Perfil conservador con figuras Normal en el escenario; otras interacciones de tamaño quedan pendientes. |
 | Vuelo, transporte, poderes/efectos arbitrarios | No se deducen del nombre o tamaño de base. Deben declararse como otro efecto o capacidad sin soporte. |
 | Giro o elección de otra referencia de base | §24.2d mueve una referencia; no exige arrastrar rígidamente toda la base durante el trayecto. El producto verifica un subconjunto conservador: traslación fija. Si otra parte requiere una maniobra distinta se informa No evaluado, sin afirmar ilegalidad reglamentaria general. |
 | Base mixta de niveles o formato no reconocido | Se preserva el dato antiguo, pero no se aprueba su movimiento. |
 | Ocupación inicial incompatible / edición desconocida | Se exige corregir la posición de estudio o usar la edición registrada. |
-| Acciones, turnos, dados, daño, valores modificados | Se consulta una trayectoria con el presupuesto declarado; no se valida una acción MOVE ni un ataque. |
+| Partida completa y modificadores externos | La mesa resuelve los turnos, los dados y los clics de daño. El editor usa los valores de ficha y los modificadores de velocidad PAC implementados. |
 
 Un destino sobre B, otra figura, fuera de límites o con muro interior de la base
 es inválido; no se legaliza por una mejora de paso. Una ruta que continúa después

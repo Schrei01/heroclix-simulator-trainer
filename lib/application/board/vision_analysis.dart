@@ -9,6 +9,7 @@ import 'sight_probe.dart';
 final class VisionAnalysis {
   VisionAnalysis({this.service = const LineOfSightService()});
   final VisionEvaluator service;
+  bool? targetTurn;
   bool enabled = false;
   bool specialEffects = false;
   bool showCauses = true;
@@ -25,6 +26,7 @@ final class VisionAnalysis {
     _previous = null;
     _origin = _destination = null;
     result = null;
+    targetTurn = null;
     specialEffects = false;
     laboratoryAbilities = null;
     automaticReferences = true;
@@ -44,6 +46,7 @@ final class VisionAnalysis {
     }
     final context = VisionContext(
       rulesVersion: version,
+      targetTurn: targetTurn,
       features: [if (specialEffects) VisionFeature.powersOrSizes],
       laboratoryAbilities: laboratoryAbilities,
     );
@@ -57,6 +60,7 @@ final class VisionAnalysis {
         _destination == probe.destination &&
         _version == version &&
         _special == specialEffects &&
+        result?.context.targetTurn == targetTurn &&
         _laboratory == context.laboratoryKey &&
         _automatic == automaticReferences) {
       return;

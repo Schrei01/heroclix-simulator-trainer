@@ -10,6 +10,11 @@ import '../../domain/rules/target_analysis_service.dart' show RangeStatus;
 import '../editor/editor_controller.dart';
 import '../vision/vision_controls.dart' show visionLabel;
 import 'movement_painter.dart';
+import '../../domain/characters/character.dart';
+import '../../domain/movement/speed_actions.dart';
+import '../editor/speed_power_picker.dart';
+
+part 'speed_controls.dart';
 
 Future<void> showMovementReport(
   BuildContext context,
@@ -70,11 +75,21 @@ Future<void> _confirm(
       choices: choices,
     );
   }
+  final actor = MovementAnalysis.rules.figure(
+    m.snapshot(c.value),
+    m.sourceId!,
+    m.context,
+  )!;
+  final action = m.context;
   final error = c.confirmMovement(choices: choices);
   if (error != null) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-  } else if (report && context.mounted) {
-    Navigator.pop(context);
+  } else if (context.mounted) {
+    if (SpeedActions.followUp(actor, action) != null) {
+      final moved = actor.revised(actor.data.at(evaluation.route.last));
+      await _SpeedFlow(context, c).follow(moved, action, evaluation.remaining);
+    }
+    if (report && context.mounted) Navigator.pop(context);
   }
 }
 
@@ -140,6 +155,7 @@ class MovementToolbar extends StatelessWidget {
             ),
           ],
         ),
+        if (m.sourceId != null) _PowerBar(controller),
         if (r?.changes case final changes?)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),

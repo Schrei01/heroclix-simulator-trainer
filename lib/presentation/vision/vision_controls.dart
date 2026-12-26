@@ -1,3 +1,5 @@
+import '../../domain/characters/character.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/board/board_session.dart';
@@ -159,6 +161,21 @@ Future<void> showVisionReport(
             const Text(
               'Marca Efectos especiales solo si hay otras condiciones no modeladas. Las capacidades declaradas de la ficha se aplican automáticamente. Lo que no tiene soporte queda No evaluado.',
             ),
+            if (session.characters
+                    .byId(analysis.result?.destination?.figureId ?? '')
+                    ?.speedPower ==
+                SpeedPower.stealth)
+              CheckboxListTile(
+                tristate: true,
+                value: analysis.targetTurn,
+                title: Text(
+                  Localizations.localeOf(context).languageCode == 'en'
+                      ? 'Target’s turn (– automatic)'
+                      : 'Turno del destino (– automático)',
+                ),
+                onChanged: (v) =>
+                    controller.updateVision((a) => a.targetTurn = v),
+              ),
             CheckboxListTile(
               key: const ValueKey('vision-special-effects'),
               contentPadding: EdgeInsets.zero,

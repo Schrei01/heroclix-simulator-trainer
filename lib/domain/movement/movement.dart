@@ -15,9 +15,27 @@ final class MovementContext {
   const MovementContext({
     this.rulesVersion = VisionContext.supportedVersion,
     this.specialEffects = false,
+    this.usePower = true,
+    this.breakRoll,
+    this.controlTeam,
+    this.afterAttack = false,
+    this.spent = 0,
   });
   final String rulesVersion;
-  final bool specialEffects;
+  final bool specialEffects, usePower, afterAttack;
+  final int? breakRoll;
+  final String? controlTeam;
+  final int spent;
+  MovementContext adjust({bool? specialEffects, bool? usePower, int? roll}) =>
+      MovementContext(
+        rulesVersion: rulesVersion,
+        specialEffects: specialEffects ?? this.specialEffects,
+        usePower: usePower ?? this.usePower,
+        breakRoll: usePower == null ? roll ?? breakRoll : null,
+        controlTeam: controlTeam,
+        afterAttack: afterAttack,
+        spent: spent,
+      );
 }
 
 final class MovementEvent {

@@ -53,6 +53,7 @@ enum VisionRule {
 final class VisionContext {
   VisionContext({
     this.rulesVersion = supportedVersion,
+    this.targetTurn,
     Iterable<VisionFeature> features = const [],
     Iterable<VisionAbility>? laboratoryAbilities,
   }) : features = Set.unmodifiable(features),
@@ -60,7 +61,12 @@ final class VisionContext {
            ? null
            : Set.unmodifiable(laboratoryAbilities);
   static const supportedVersion = '2026-07-01';
+  final bool? targetTurn;
   final String rulesVersion;
+  Set<VisionAbility> targeting(Character? f) =>
+      f?.speedPower == SpeedPower.earthboundNeutralized
+      ? const <VisionAbility>{}
+      : laboratoryAbilities ?? f?.abilities ?? const <VisionAbility>{};
   final Set<VisionFeature> features;
   final Set<VisionAbility>? laboratoryAbilities;
   String get laboratoryKey => laboratoryAbilities == null

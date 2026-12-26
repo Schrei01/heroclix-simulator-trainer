@@ -5,7 +5,7 @@ enum VisionAbility {
   blocking('Bloqueado y muros', '27.6c', true),
   characters('Personajes', '27.6e', true),
   destroyBlocking('Destruir bloqueado · sin soporte', '27.6d', false),
-  adjacent('Ataque adyacente · sin soporte', '27.6f', false),
+  adjacent('Ataque adyacente', '27.6f', true),
   other('Otra excepción · sin soporte', '19.3', false);
 
   const VisionAbility(this.label, this.section, this.supported);

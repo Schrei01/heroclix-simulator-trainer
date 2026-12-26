@@ -18,7 +18,7 @@ final class RoutePlanner {
     CellCoordinate destination, {
     MovementContext context = const MovementContext(),
   }) {
-    final f = rules.figure(world, id);
+    final f = rules.figure(world, id, context);
     if (f == null) return RouteSearch([], 'Elige una figura.', 0);
     final initial = rules.evaluate(world, id, [f.position], context: context);
     if (initial.status != MovementStatus.valid) {
@@ -29,6 +29,7 @@ final class RoutePlanner {
     }
     final solutions = <RouteEvaluation>[];
     final steps = <(CellCoordinate, CellCoordinate), StepEvaluation>{};
+    final escaped = rules.neighbors(world, f);
     final enemies = <CellCoordinate, bool>{};
     var total = 0;
     // Una búsqueda por cada primer paso proporciona hasta tres alternativas
@@ -64,7 +65,13 @@ final class RoutePlanner {
                 !f.movementAbilities.contains(MovementAbility.moveThrough) &&
                 enemies.putIfAbsent(
                   cell,
-                  () => rules.besideEnemy(world, f, cell, referenceOnly: true),
+                  () => rules.besideEnemy(
+                    world,
+                    f,
+                    cell,
+                    referenceOnly: true,
+                    ignore: escaped,
+                  ),
                 ));
         if (stopped) continue;
         seen.add(cell);
@@ -90,7 +97,7 @@ final class RoutePlanner {
     MovementContext context,
     RouteEvaluation initial,
   ) {
-    final f = rules.figure(world, id)!;
+    final f = rules.figure(world, id, context)!;
     if (destination == f.position) {
       return RouteSearch([initial], initial.reason, 1);
     }

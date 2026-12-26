@@ -50,8 +50,8 @@ extension SpeedPowerDisplay on SpeedPower {
     SpeedPower.forceBlast => (
       'Force Blast',
       0xff9851ce,
-      'Empuja a un rival en línea de visión. Alcance mínimo 4.',
-      'Knock back an opponent in line of fire. Minimum range 4.',
+      'POWER para empujar 3 casillas con visión y alcance mínimo 4. Retroceso opcional al impactar con daño.',
+      'POWER to push 3 squares with line of fire and minimum range 4. Optional knockback on a damaging hit.',
     ),
     SpeedPower.sidestep => (
       'Sidestep',
@@ -62,8 +62,8 @@ extension SpeedPowerDisplay on SpeedPower {
     SpeedPower.hypersonicSpeed => (
       'Hypersonic Speed',
       0xff9299a4,
-      'Puedes atacar durante el movimiento. Reduce el alcance a la mitad.',
-      'Attack during movement with half range.',
+      'Mueve, ataca con alcance a la mitad y mueve con la velocidad restante. Passenger 0.',
+      'Move, attack at half range and move with remaining speed. Passenger 0.',
     ),
     SpeedPower.stealth => (
       'Stealth',
@@ -100,7 +100,9 @@ class SpeedPowerPicker extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          en ? 'Choose one power for reference. Effects are applied manually.' : 'Elige un poder de referencia. Sus efectos se aplican manualmente.',
+          en
+              ? 'Passive effects apply automatically. Use Movement to activate actions.'
+              : 'Los efectos pasivos se aplican automáticamente. Activa las acciones desde Movimiento.',
         ),
         const SizedBox(height: 12),
         for (final power in <SpeedPower?>[null, ...SpeedPower.values])

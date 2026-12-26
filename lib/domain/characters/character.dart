@@ -65,7 +65,7 @@ enum SpeedPower {
   runningShot,
 }
 
-/// Datos editables; velocidad y alcance son anotaciones, no permisos de acción.
+/// Valores impresos. Los modificadores de una acción nunca se guardan aquí.
 final class CharacterDraft {
   factory CharacterDraft({
     required String name,
@@ -167,6 +167,26 @@ final class Character {
   FigureSize get size => data.size;
   Set<MovementAbility> get movementAbilities => data.movementAbilities;
   Iterable<CellCoordinate> get occupiedCells => footprint.cellsAt(position);
+  Character forAction({
+    int? speed,
+    int? range,
+    String? team,
+    Iterable<MovementAbility>? movement,
+    Iterable<VisionAbility>? targeting,
+  }) => revised(
+    CharacterDraft(
+      name: name,
+      teamId: team ?? teamId,
+      position: position,
+      footprint: footprint,
+      size: size,
+      speedPower: speedPower,
+      speed: speed ?? this.speed,
+      range: range ?? this.range,
+      movementAbilities: movement ?? movementAbilities,
+      abilities: targeting ?? abilities,
+    ),
+  );
   Character revised(CharacterDraft data) =>
       Character(id: id, label: label, data: data);
 }

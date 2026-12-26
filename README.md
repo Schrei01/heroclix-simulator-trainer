@@ -200,6 +200,30 @@ El tablero de práctica es independiente del Editor. Una edición diferente, una
 solución que difiere del motor o un caso No evaluado inhabilita la autocorrección.
 Detalles del banco, estadísticas, persistencia y límites: [ENTRENADOR](docs/ENTRENADOR.md).
 
+## Poderes de velocidad
+
+En la ficha de la figura, abre **PAC**, elige un poder y acepta. El editor
+conserva los valores impresos y calcula los cambios durante la acción.
+Se usa el [reglamento de WizKids](https://wizkids.com/heroclix/gameplay/rules-format/)
+del 1 de julio de 2026, §§10, 11, 12.6, 24.2, 27.1 y 27.5.
+
+- Selecciona la figura en **Movimiento**. El botón con ⇄ alterna entre
+  movimiento normal y Phasing/Teleport, Sidestep, Charge, Running Shot
+  o Hypersonic Speed. Confirma la ruta para ver los objetivos del ataque.
+  Con Hypersonic Speed queda disponible el segundo tramo tras el ataque.
+- Leap/Climb, Plasticity y Earthbound/Neutralized afectan automáticamente
+  las capacidades efectivas. En **Visión**, Stealth presupone el turno del
+  origen. En el informe se puede indicar el turno del destino.
+- Usa Flurry, Force Blast o Mind Control pulsando el nombre del poder.
+  La figura controlada puede atacar antes o después de mover. Terminar
+  descarta el cambio temporal de equipo. Force Blast muestra el destino y
+  el daño por retroceso antes de aplicar el desplazamiento.
+- El editor modela un objetivo por ataque, figuras de tamaño normal y
+  retroceso desde una base individual. Las bases múltiples no pueden sufrir
+  retroceso. Los diales, dados, pasajeros, símbolos de varios objetivos y
+  excepciones de cartas se resuelven en mesa. Indica el resultado que solicita
+  la app. Retirar una figura por KO admite Deshacer.
+
 ## Ensayar movimiento
 
 1. En **Editor → Movimiento**, elige la figura desde el informe o toca su casilla.
@@ -208,8 +232,8 @@ Detalles del banco, estadísticas, persistencia y límites: [ENTRENADOR](docs/EN
    ensayo; la figura sigue en su posición inicial.
 3. El informe muestra ruta válida, inválida o no evaluada, costo, presupuesto de
    velocidad declarada, motivo y regla de cada paso. H no añade costo; cruzar
-   altura puede permitir entrar pero obligar a terminar. La separación con dado
-   permanece No evaluada.
+   altura puede permitir entrar pero obligar a terminar. Si aparece **Separación**, introduce
+   el resultado de 1d6 para validar el movimiento.
 4. Introduce un destino y pulsa **Buscar alternativas verificadas**. Se ofrecen
    hasta tres rutas dentro del presupuesto, con costo y recorrido. Seleccionar
    una solo cambia el ensayo. **Visión y alcance antes / después** compara ambos

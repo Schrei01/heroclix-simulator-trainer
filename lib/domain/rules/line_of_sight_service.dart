@@ -1,3 +1,4 @@
+import '../movement/movement_rules_service.dart';
 import '../board/cell_coordinate.dart';
 import '../characters/character.dart';
 import '../characters/vision_ability.dart';
@@ -133,9 +134,9 @@ final class LineOfSightService implements VisionEvaluator {
     }
 
     final source = resolve(origin), target = resolve(destination);
-    final abilities =
-        context.laboratoryAbilities ?? source?.abilities ?? <VisionAbility>{};
-    if (target?.abilities.contains(VisionAbility.other) == true) {
+    final abilities = context.targeting(source);
+    if (target?.speedPower != SpeedPower.earthboundNeutralized &&
+        target?.abilities.contains(VisionAbility.other) == true) {
       unsupported(
         'El destino declara otra excepción sin modelar.',
         VisionRule.powers,
@@ -459,6 +460,26 @@ final class LineOfSightService implements VisionEvaluator {
         .where((item) => item.contributes)
         .map((item) => item.effect)
         .fold(VisionEffect.none, (a, b) => a.index > b.index ? a : b);
+    if (worst == VisionEffect.hindering &&
+        target != null &&
+        target.speedPower == SpeedPower.stealth &&
+        !(context.targetTurn ?? (source.teamId == target.teamId)) &&
+        !source.occupiedCells.any(
+          (a) => target.occupiedCells.any(
+            (b) => const MovementRulesService().adjacent(snapshot, a, b),
+          ),
+        )) {
+      observations.add(
+        VisionObservation(
+          effect: VisionEffect.blocking,
+          description: 'Stealth · §27.1k',
+          rules: [VisionRule.powers],
+          figures: [target.id],
+          cells: [destination.cell],
+        ),
+      );
+      return result(VisionStatus.blocked);
+    }
     return result(switch (worst) {
       VisionEffect.none => VisionStatus.clear,
       VisionEffect.hindering => VisionStatus.hindered,

@@ -142,9 +142,7 @@ final class TargetAnalysisService {
         final unknown =
             !metric.evaluated ||
             context.features.isNotEmpty ||
-            (context.laboratoryAbilities ?? source.abilities).any(
-              (a) => !a.supported,
-            ) ||
+            context.targeting(source).any((a) => !a.supported) ||
             sight.observations.any(
               (o) =>
                   o.rules.contains(VisionRule.occupancy) ||

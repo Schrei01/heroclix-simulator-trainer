@@ -1,3 +1,5 @@
+import '../../domain/movement/movement.dart';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,7 +57,7 @@ class _BoardCanvasState extends State<BoardCanvas> {
   bool _deleteDialogOpen = false;
   List<CellCoordinate>? _movementBeforeRoute;
   String? _movementBeforeSource;
-  bool _movementBeforeSpecialEffects = false;
+  MovementContext _movementBeforeContext = const MovementContext();
   BoardSession? _movementBeforeScene;
   BoardPoint? _movementLastPoint;
   bool _movementCanTrace = false, _movementStroke = false;
@@ -65,7 +67,7 @@ class _BoardCanvasState extends State<BoardCanvas> {
     final c = widget.controller, cell = _cell(point);
     _movementBeforeRoute = List.of(c.movement.route);
     _movementBeforeSource = c.movement.sourceId;
-    _movementBeforeSpecialEffects = c.movement.specialEffects;
+    _movementBeforeContext = c.movement.context;
     _movementBeforeScene = c.value;
     _movementLastPoint = _scene(point);
     _movementCanTrace = false;
@@ -129,9 +131,7 @@ class _BoardCanvasState extends State<BoardCanvas> {
         c.updateMovement((m) => m.clear());
       } else {
         c.beginMovement(_movementBeforeSource!);
-        if (_movementBeforeSpecialEffects) {
-          c.updateMovement((m) => m.setEffects(true));
-        }
+        c.updateMovement((m) => m.configure(_movementBeforeContext));
         c.updateMovement((m) => m.replaceRoute(before));
       }
     }

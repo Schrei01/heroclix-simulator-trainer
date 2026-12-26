@@ -20,6 +20,8 @@ El PDF de consulta 2026 y su SHA-256 están registrados en MATRIZ_REGLAS_VISION.
 | IT Obstaculizado | La línea no queda obstaculizada por H. | 27.6b, p. 87; PAC p. 2 | I02 |
 | IT Bloqueado | Ignora B y muros; conserva altura y personajes relevantes. | 27.6c, p. 87; 16.3/16.4; PAC p. 2 | I03, E05 |
 | IT Personajes | Ignora figuras intermedias, incluida su huella completa. | 27.6e, p. 87; PAC p. 2 | I04, B04 |
+| IT Adyacente | Permite ataques a distancia junto a rivales sin cambiar la geometría de la línea. | 27.6f | speed_actions_test |
+| Stealth y Earthbound | Stealth bloquea líneas obstaculizadas de figuras no adyacentes fuera del turno del destino. Earthbound anula las mejoras del origen. | 27.1d/k | speed_actions_test |
 | Bases reconocidas | 1×1, 1×2/2×1, 2×2, 2×4/4×2, 3×6/6×3. Referencias de casilla, ocupación completa y rotaciones ortogonales. | 24.2/a/e, pp. 69–70 | B01–B03, R15 |
 | Alcance y visión de bases | Comparar pares, usando el mismo origen/destino para ambas dimensiones. | 11.5, p. 28; 24.2e, p. 70 | B02 |
 | Tamaños intermedios | Tiny no bloquea a los extremos normales; Giant/Colossal bloquean entre niveles distintos. | 21.2b, p. 60; 16.5c, p. 42 | E04 |
@@ -37,7 +39,6 @@ El destino no presta sus IT al origen. Una excepción no es un interruptor gener
 | Vuelo o bases mixtas de altura | El editor coloca bases en un único nivel; se conservan configuraciones antiguas al importar, pero las referencias sin soporte no reciben un aprobado. |
 | Base rectangular no reconocida, p. ej. 3×3 | Se preserva al importar; no se evalúa como una base reglamentaria soportada. |
 | IT Destruir bloqueado en origen | Requiere contexto y resolución de ataque; no se simula destruir una pieza (§27.6d). |
-| IT Adyacente en origen | Ataques y su adyacencia siguen fuera del perfil; declararlo como capacidad sin soporte produce SCOPE (§27.6f). |
 | Otra excepción, poderes arbitrarios, mapas especiales o fuente remota | No se interpreta texto libre; un efecto no modelado declarado por origen/destino o contexto mantiene No evaluado. |
 | Transiciones de puertas al mismo nivel | No se crean en este editor; solo se modelan transiciones de altura. |
 | Posición incompatible / versión desconocida | Se conserva la política de 06–07. No evaluado no equivale a bloqueado. |

@@ -25,6 +25,7 @@ final class MovementAnalysis {
     walls: s.walls,
   );
   void clear() {
+    context = const MovementContext();
     original = null;
     sourceId = null;
     route = const [];
@@ -92,13 +93,16 @@ final class MovementAnalysis {
     _evaluate();
   }
 
+  void configure(MovementContext next) {
+    specialEffects = next.specialEffects;
+    context = next;
+    alternatives = null;
+    _evaluate();
+  }
+
   void setEffects(bool value) {
     specialEffects = value;
-    context = MovementContext(
-      rulesVersion: context.rulesVersion,
-      specialEffects: value,
-    );
-    _evaluate();
+    configure(context.adjust(specialEffects: value));
   }
 
   void search(CellCoordinate destination) {
@@ -123,17 +127,24 @@ final class MovementAnalysis {
     before = null;
     after = null;
     if (result!.status != MovementStatus.valid) return;
+    final projected = rules.figure(w, sourceId!, context)!;
+    final now = VisionSnapshot(
+      dimensions: w.dimensions,
+      terrain: w.terrain,
+      walls: w.walls,
+      characters: w.characters.map((f) => f.id == sourceId ? projected : f),
+    );
     final future = VisionSnapshot(
       dimensions: w.dimensions,
       terrain: result!.changes?.terrain ?? w.terrain,
       walls: result!.changes?.walls ?? w.walls,
-      characters: w.characters.map(
+      characters: now.characters.map(
         (f) => f.id == sourceId ? f.revised(f.data.at(route.last)) : f,
       ),
     );
     const targets = TargetAnalysisService();
     final visionContext = VisionContext(rulesVersion: context.rulesVersion);
-    before = targets.evaluate(w, sourceId!, visionContext);
+    before = targets.evaluate(now, sourceId!, visionContext);
     after = targets.evaluate(future, sourceId!, visionContext);
   }
 }

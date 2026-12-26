@@ -113,6 +113,15 @@ class ManualScreen extends StatelessWidget {
               key: const ValueKey('manual-speed'),
               title: Text(tr('PAC · Velocidad', 'PAC · Speed')),
               children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    tr(
+                      'Elige la figura en Movimiento. Pulsa el nombre del poder para alternar con MOVE o iniciar una acción. Si debes separarte, indica el resultado de 1d6. La app comprueba la ruta y ofrece objetivos para un ataque individual. Resuelve los dados y el daño en el dial. En Visión puedes indicar si es el turno de la figura con Stealth.',
+                      'Pick a figure in Movement. Tap the power name to switch to MOVE or start an action. Enter the d6 result if you must break away. The app checks paths and offers single attack targets. Resolve rolls and dial damage at the table. In Vision you can specify whether it is the Stealth figure’s turn.',
+                    ),
+                  ),
+                ),
                 for (final p in SpeedPower.values)
                   ListTile(
                     leading: Icon(
