@@ -121,7 +121,7 @@ void main() {
       character: c.value.characters.byId('figure-1'),
     );
     await t.pumpAndSettle();
-    await press(t, 'movement-abilities');
+    await press(t, 'jump-improvements');
     await press(t, 'movement-ability-characters');
     await press(t, 'save-character');
     expect(c.value.characters.byId('figure-1')!.movementAbilities, {

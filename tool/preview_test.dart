@@ -685,10 +685,9 @@ void main() {
           await tester.pumpAndSettle();
           if (name == 'increment_character') {
             await press(tester, 'edit-character');
-            await press(tester, 'targeting-abilities');
-            await tester.ensureVisible(
-              find.byKey(const ValueKey('ability-blocking')),
-            );
+            await press(tester, 'jump-improvements');
+            await tester.tap(find.byKey(const ValueKey('ability-blocking')));
+            await tester.tap(find.byKey(const ValueKey('movement-ability-elevated')));
             await tester.pumpAndSettle();
           } else {
             for (var i = 0; i < 2; i++) {

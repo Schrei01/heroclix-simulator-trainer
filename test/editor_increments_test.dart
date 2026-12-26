@@ -193,7 +193,7 @@ void main() {
     },
   );
   testWidgets(
-    'ficha sin permitir bloqueado ni Otra excepción; Targeting desplegable conserva mejoras',
+    'ficha sin permitir bloqueado ni Otra excepción; matriz de mejoras conserva mejoras',
     (t) async {
       final c = await openEditor(t);
       c.saveCharacter(data('A1'));
@@ -201,11 +201,18 @@ void main() {
       await t.pumpAndSettle();
       await openFigure(t);
       expect(find.byKey(const ValueKey('allow-study-position')), findsNothing);
-      expect(find.byKey(const ValueKey('ability-blocking')), findsNothing);
-      await press(t, 'targeting-abilities');
+      expect(find.byKey(const ValueKey('ability-blocking')), findsOneWidget);
+      await press(t, 'jump-improvements');
       await press(t, 'ability-blocking');
+      await press(t, 'movement-ability-blocking');
+      await press(t, 'movement-ability-elevated');
+      await press(t, 'movement-ability-blocking');
+      expect(find.text('Mejoras · 2'), findsOneWidget);
+      expect(
+        t.getCenter(find.byKey(const ValueKey('ability-blocking'))).dx,
+        t.getCenter(find.byKey(const ValueKey('ability-characters'))).dx,
+      );
       expect(find.byKey(const ValueKey('ability-other')), findsNothing);
-      await press(t, 'movement-abilities');
       expect(
         find.byKey(const ValueKey('movement-ability-other')),
         findsNothing,
@@ -217,6 +224,12 @@ void main() {
       await edit(t, 'character-position', 'A1');
       await press(t, 'save-character');
       expect(c.value.characters.all.single.abilities.single.name, 'blocking');
+      expect(
+        c.value.characters.all.single.movementAbilities.single.name,
+        'elevated',
+      );
+      await openFigure(t);
+      expect(find.text('Mejoras · 2'), findsOneWidget);
     },
   );
   testWidgets(

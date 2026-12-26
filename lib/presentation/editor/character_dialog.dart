@@ -7,6 +7,7 @@ import '../../domain/characters/character.dart';
 import '../../domain/characters/vision_ability.dart';
 import '../../domain/characters/team.dart';
 import 'editor_controller.dart';
+import 'improvement_matrix.dart';
 
 String patternName(TeamPattern pattern) => switch (pattern) {
   TeamPattern.solid => 'Liso',
@@ -29,7 +30,7 @@ class _ScrollableFormDialog extends StatelessWidget {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,6 +94,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
   late Set<VisionAbility> _abilities;
   late FigureSize _size;
   late Set<MovementAbility> _movementAbilities;
+  final _improvements = GlobalKey();
   bool _duplicate = false;
   String? _error;
   @override
@@ -180,255 +182,265 @@ class _CharacterDialogState extends State<CharacterDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => _ScrollableFormDialog(
-    title: Text(
-      widget.character == null
-          ? 'Nueva figura'
-          : '${_duplicate ? 'Duplicar' : 'Ficha'} ${widget.character!.label}',
-    ),
-    content: SizedBox(
-      width: 380,
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Edición libre. Velocidad y alcance son datos; no se evalúan movimientos ni ataques.',
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const ValueKey('character-name'),
-              controller: _name,
-              maxLength: 80,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Introduce un nombre.'
-                  : value.trim().length > 80
-                  ? 'El nombre es demasiado largo.'
-                  : null,
-            ),
-            DropdownButtonFormField<String>(
-              key: ValueKey('character-team-$_team'),
-              initialValue: _team,
-              isExpanded: true,
-              itemHeight: null,
-              decoration: const InputDecoration(labelText: 'Equipo'),
-              items: [
-                for (final team in widget.controller.value.teams)
-                  DropdownMenuItem(
-                    value: team.id,
-                    child: Text(
-                      '${team.code} · ${team.name} · ${patternName(team.pattern)}',
-                      overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    final en = Localizations.localeOf(context).languageCode == 'en';
+    String tr(String es, String english) => en ? english : es;
+    return _ScrollableFormDialog(
+      title: Text(
+        widget.character == null
+            ? tr('Nueva figura', 'New figure')
+            : '${_duplicate ? tr('Duplicar', 'Duplicate') : tr('Ficha', 'Figure')} ${widget.character!.label}',
+      ),
+      content: SizedBox(
+        width: 380,
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('jump-improvements'),
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    Scrollable.ensureVisible(
+                      _improvements.currentContext!,
+                      duration: const Duration(milliseconds: 240),
+                      alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+                    );
+                  },
+                  icon: const Icon(Icons.tune),
+                  label: Text(tr('Ir a mejoras', 'Jump to abilities')),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('character-name'),
+                controller: _name,
+                maxLength: 80,
+                decoration: InputDecoration(labelText: tr('Nombre', 'Name')),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Introduce un nombre.'
+                    : value.trim().length > 80
+                    ? 'El nombre es demasiado largo.'
+                    : null,
+              ),
+              DropdownButtonFormField<String>(
+                key: ValueKey('character-team-$_team'),
+                initialValue: _team,
+                isExpanded: true,
+                itemHeight: null,
+                decoration: InputDecoration(labelText: tr('Equipo', 'Team')),
+                items: [
+                  for (final team in widget.controller.value.teams)
+                    DropdownMenuItem(
+                      value: team.id,
+                      child: Text(
+                        '${team.code} · ${team.name} · ${patternName(team.pattern)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-              ],
-              onChanged: (value) => setState(() => _team = value!),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const ValueKey('new-team'),
-                onPressed: () async {
-                  final id = await showDialog<String>(
-                    context: context,
-                    builder: (_) => _TeamDialog(controller: widget.controller),
-                  );
-                  if (id != null && mounted) {
-                    setState(() => _team = id);
+                ],
+                onChanged: (value) => setState(() => _team = value!),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('new-team'),
+                  onPressed: () async {
+                    final id = await showDialog<String>(
+                      context: context,
+                      builder: (_) =>
+                          _TeamDialog(controller: widget.controller),
+                    );
+                    if (id != null && mounted) {
+                      setState(() => _team = id);
+                    }
+                  },
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: Text(tr('Nuevo equipo', 'New team')),
+                ),
+              ),
+              TextFormField(
+                key: const ValueKey('character-position'),
+                controller: _position,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: tr('Casilla de anclaje', 'Anchor square'),
+                  hintText: 'A1',
+                ),
+                validator: (value) {
+                  try {
+                    CellCoordinate.parse(value ?? '');
+                    return null;
+                  } on FormatException {
+                    return 'Usa una coordenada como A1.';
                   }
                 },
-                icon: const Icon(Icons.group_add_outlined),
-                label: const Text('Nuevo equipo'),
               ),
-            ),
-            TextFormField(
-              key: const ValueKey('character-position'),
-              controller: _position,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: 'Casilla de anclaje',
-                hintText: 'A1',
+              const SizedBox(height: 12),
+              DropdownButtonFormField<Footprint>(
+                isExpanded: true,
+                itemHeight: null,
+                key: const ValueKey('character-footprint'),
+                initialValue: _footprint,
+                decoration: const InputDecoration(labelText: 'Base'),
+                items: [
+                  for (final base in [
+                    ...Footprint.supported,
+                    if (!_footprint.isSupported) _footprint,
+                  ])
+                    DropdownMenuItem(value: base, child: Text(base.label)),
+                ],
+                onChanged: (value) => setState(() => _footprint = value!),
               ),
-              validator: (value) {
-                try {
-                  CellCoordinate.parse(value ?? '');
-                  return null;
-                } on FormatException {
-                  return 'Usa una coordenada como A1.';
-                }
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<Footprint>(
-              isExpanded: true,
-              itemHeight: null,
-              key: const ValueKey('character-footprint'),
-              initialValue: _footprint,
-              decoration: const InputDecoration(labelText: 'Base'),
-              items: [
-                for (final base in [
-                  ...Footprint.supported,
-                  if (!_footprint.isSupported) _footprint,
-                ])
-                  DropdownMenuItem(value: base, child: Text(base.label)),
-              ],
-              onChanged: (value) => setState(() => _footprint = value!),
-            ),
-            if (_footprint != Footprint.single)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Text(
-                  'El anclaje indica la esquina superior izquierda. La huella no concede un tamaño ni habilidades.',
-                ),
-              ),
-            TextFormField(
-              key: const ValueKey('character-speed'),
-              controller: _speed,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Velocidad (0–99)'),
-              validator: _number,
-            ),
-            TextFormField(
-              key: const ValueKey('character-range'),
-              controller: _range,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Alcance (0–99)'),
-              validator: _number,
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Semantics(
-                  liveRegion: true,
+              if (_footprint != Footprint.single)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
                   child: Text(
-                    '⚠ $_error',
-                    key: const ValueKey('character-error'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    'El anclaje indica la esquina superior izquierda. La huella no concede un tamaño ni habilidades.',
                   ),
                 ),
-              ),
-            DropdownButtonFormField<FigureSize>(
-              key: const ValueKey('character-size'),
-              isExpanded: true,
-              initialValue: _size,
-              decoration: const InputDecoration(
-                labelText: 'Tamaño (independiente de la base)',
-              ),
-              items: [
-                for (final s in FigureSize.values)
-                  DropdownMenuItem(value: s, child: Text(s.label)),
-              ],
-              onChanged: (s) => setState(() => _size = s!),
-            ),
-            const Text(
-              'Solo Normal se evalúa como origen/destino. Tiny/Giant/Colossal quedan pendientes como extremos. La huella no concede un tamaño ni poderes.',
-            ),
-            const SizedBox(height: 8),
-            ExpansionTile(
-              key: const ValueKey('movement-abilities'),
-              title: const Text('Improved Movement · movimiento'),
-              children: [
-                const Text(
-                  'H no añade costo. Cada mejora ignora solo su componente; las opciones sin soporte dejan la ruta No evaluada.',
-                ),
-                for (final a in MovementAbility.values.where(
-                  (a) => a != MovementAbility.other,
-                ))
-                  CheckboxListTile(
-                    key: ValueKey('movement-ability-${a.name}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      '${a.label}${a.supported ? '' : ' · sin soporte'}',
-                    ),
-                    value: _movementAbilities.contains(a),
-                    onChanged: (v) => setState(() {
-                      if (v == true) {
-                        _movementAbilities.add(a);
-                      } else {
-                        _movementAbilities.remove(a);
-                      }
-                    }),
-                  ),
-              ],
-            ),
-            ExpansionTile(
-              key: const ValueKey('targeting-abilities'),
-              title: const Text('Improved Targeting · visión'),
-              children: [
-                const Text(
-                  'Cada mejora actúa solo sobre su obstáculo. Las opciones sin soporte producen No evaluado; no se interpretan cartas.',
-                ),
-                for (final ability in VisionAbility.values.where(
-                  (a) => a != VisionAbility.other,
-                ))
-                  CheckboxListTile(
-                    key: ValueKey('ability-${ability.name}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      ability.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    value: _abilities.contains(ability),
-                    onChanged: (checked) => setState(() {
-                      if (checked!) {
-                        _abilities.add(ability);
-                      } else {
-                        _abilities.remove(ability);
-                      }
-                    }),
-                  ),
-              ],
-            ),
-            if (widget.character != null && !_duplicate)
-              Wrap(
+              Flex(
+                direction: MediaQuery.textScalerOf(context).scale(14) > 20
+                    ? Axis.vertical
+                    : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextButton.icon(
-                    key: const ValueKey('duplicate-character'),
-                    onPressed: () {
-                      final cell = widget.controller.value.firstFreeCell(
-                        _footprint,
-                      );
-                      setState(() {
-                        _duplicate = true;
-                        _error = cell == null
-                            ? 'No hay espacio libre para esta base. Indica otro destino o cambia la base.'
-                            : null;
-                        if (cell != null) _position.text = cell.label;
-                      });
-                    },
-                    icon: const Icon(Icons.copy_outlined),
-                    label: const Text('Duplicar'),
+                  Flexible(
+                    flex: MediaQuery.textScalerOf(context).scale(14) > 20
+                        ? 0
+                        : 1,
+                    fit: FlexFit.loose,
+                    child: TextFormField(
+                      key: const ValueKey('character-speed'),
+                      controller: _speed,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: tr('Velocidad', 'Speed'),
+                      ),
+                      validator: _number,
+                    ),
                   ),
-                  TextButton.icon(
-                    key: const ValueKey('delete-character'),
-                    onPressed: _delete,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Eliminar figura'),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    flex: MediaQuery.textScalerOf(context).scale(14) > 20
+                        ? 0
+                        : 1,
+                    fit: FlexFit.loose,
+                    child: TextFormField(
+                      key: const ValueKey('character-range'),
+                      controller: _range,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: tr('Alcance', 'Range'),
+                      ),
+                      validator: _number,
+                    ),
                   ),
                 ],
               ),
-          ],
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      '⚠ $_error',
+                      key: const ValueKey('character-error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              DropdownButtonFormField<FigureSize>(
+                key: const ValueKey('character-size'),
+                isExpanded: true,
+                initialValue: _size,
+                decoration: InputDecoration(labelText: tr('Tamaño', 'Size')),
+                items: [
+                  for (final s in FigureSize.values)
+                    DropdownMenuItem(
+                      value: s,
+                      child: Text(en ? s.name : s.label),
+                    ),
+                ],
+                onChanged: (s) => setState(() => _size = s!),
+              ),
+              if (_size != FigureSize.normal)
+                Text(
+                  tr(
+                    'Solo se evalúan figuras normales como origen o destino.',
+                    'Only normal-sized figures are evaluated as endpoints.',
+                  ),
+                ),
+              const SizedBox(height: 8),
+              const Divider(height: 32),
+              ImprovementMatrix(
+                key: _improvements,
+                movement: _movementAbilities,
+                targeting: _abilities,
+                onMove: (a) => setState(() {
+                  if (!_movementAbilities.remove(a)) {
+                    _movementAbilities.add(a);
+                  }
+                }),
+                onTarget: (a) => setState(() {
+                  if (!_abilities.remove(a)) {
+                    _abilities.add(a);
+                  }
+                }),
+              ),
+              const Divider(height: 24),
+              if (widget.character != null && !_duplicate)
+                Wrap(
+                  children: [
+                    TextButton.icon(
+                      key: const ValueKey('duplicate-character'),
+                      onPressed: () {
+                        final cell = widget.controller.value.firstFreeCell(
+                          _footprint,
+                        );
+                        setState(() {
+                          _duplicate = true;
+                          _error = cell == null
+                              ? 'No hay espacio libre para esta base. Indica otro destino o cambia la base.'
+                              : null;
+                          if (cell != null) _position.text = cell.label;
+                        });
+                      },
+                      icon: const Icon(Icons.copy_outlined),
+                      label: Text(tr('Duplicar', 'Duplicate')),
+                    ),
+                    TextButton.icon(
+                      key: const ValueKey('delete-character'),
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(tr('Eliminar figura', 'Delete figure')),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancelar'),
-      ),
-      FilledButton(
-        key: const ValueKey('save-character'),
-        onPressed: _save,
-        child: const Text('Guardar'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(tr('Cancelar', 'Cancel')),
+        ),
+        FilledButton(
+          key: const ValueKey('save-character'),
+          onPressed: _save,
+          child: Text(tr('Guardar', 'Save')),
+        ),
+      ],
+    );
+  }
 }
 
 class _TeamDialog extends StatefulWidget {
