@@ -11,6 +11,7 @@ import '../editor/editor_screen.dart';
 import '../training/training_controller.dart';
 import '../training/training_screen.dart';
 import '../help/info_screen.dart';
+import '../help/manual_screen.dart';
 import '../examples/examples_screen.dart';
 import '../priority/priority_controller.dart';
 import '../priority/priority_screen.dart';
@@ -44,7 +45,25 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _OfflineBadge(),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const _OfflineBadge(),
+                      OutlinedButton.icon(
+                        key: const ValueKey('open-manual'),
+                        icon: const Icon(Icons.menu_book_outlined),
+                        label: const Text('Manual'),
+                        onPressed: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ManualScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 28),
                   ExcludeSemantics(
                     child: Image.asset(

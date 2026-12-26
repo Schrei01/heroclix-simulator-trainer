@@ -28,17 +28,26 @@ final class MovementEvent {
   String get citation => rule == 'SCOPE' ? rule : '§$rule';
 }
 
+typedef CornerChoice = ({
+  CellCoordinate from,
+  CellCoordinate to,
+  CellCoordinate first,
+  CellCoordinate second,
+});
+
 final class StepEvaluation {
   const StepEvaluation(
     this.status,
     this.reason,
     this.rule, {
     this.stop = false,
+    this.corner,
     this.destroyedBlocking = const [],
     this.destroyedWalls = const [],
   });
   final MovementStatus status;
   final String reason, rule;
+  final CornerChoice? corner;
   final bool stop;
   final List<CellCoordinate> destroyedBlocking;
   final List<EdgeWall> destroyedWalls;
@@ -67,6 +76,7 @@ final class RouteEvaluation {
     required this.budget,
     required this.reason,
     required Iterable<MovementEvent> events,
+    this.corner,
     this.changes,
     this.mustStop = false,
     this.complete = true,
@@ -77,6 +87,7 @@ final class RouteEvaluation {
   final int budget;
   final String reason;
   final List<MovementEvent> events;
+  final CornerChoice? corner;
   final MovementChanges? changes;
   final bool mustStop, complete;
   int get cost => route.isEmpty ? 0 : route.length - 1;

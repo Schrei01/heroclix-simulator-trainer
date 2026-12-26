@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/board/board_session.dart';
+import '../../application/board/movement_analysis.dart';
 import '../../domain/board/cell_coordinate.dart';
 import '../../domain/movement/movement.dart';
 import '../../domain/rules/target_analysis_service.dart' show RangeStatus;
@@ -17,6 +18,65 @@ Future<void> showMovementReport(
   context: context,
   builder: (_) => MovementDialog(controller: controller),
 );
+
+Future<void> _confirm(
+  BuildContext context,
+  EditorController c, {
+  bool report = false,
+}) async {
+  final m = c.movement;
+  var evaluation = m.result!;
+  final initial = evaluation;
+  final choices = <CellCoordinate>[];
+  final en = Localizations.localeOf(context).languageCode == 'en';
+  while (evaluation.corner != null) {
+    final corner = evaluation.corner!;
+    final choice = await showDialog<CellCoordinate>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: Text(
+          en
+              ? 'Which square should be destroyed?'
+              : '¿Qué casilla quieres destruir?',
+        ),
+        content: Text(
+          '${corner.from.label} → ${corner.to.label}\n${en ? "Both sides are blocking. Choose one to turn into debris." : "Ambos lados están bloqueados. Elige cuál se convierte en escombros."}',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('corner-cancel'),
+            onPressed: () => Navigator.pop(d),
+            child: Text(en ? 'Cancel' : 'Cancelar'),
+          ),
+          for (final side in [corner.first, corner.second])
+            FilledButton(
+              key: ValueKey('corner-${side.label}'),
+              onPressed: () => Navigator.pop(d, side),
+              child: Text(side.label),
+            ),
+        ],
+      ),
+    );
+    if (!context.mounted || choice == null || !identical(m.result, initial)) {
+      return;
+    }
+    choices.add(choice);
+    evaluation = MovementAnalysis.rules.evaluate(
+      m.snapshot(c.value),
+      m.sourceId!,
+      m.route,
+      context: m.context,
+      choices: choices,
+    );
+  }
+  final error = c.confirmMovement(choices: choices);
+  if (error != null) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+  } else if (report && context.mounted) {
+    Navigator.pop(context);
+  }
+}
 
 class MovementToolbar extends StatelessWidget {
   const MovementToolbar({required this.controller, super.key});
@@ -46,6 +106,8 @@ class MovementToolbar extends StatelessWidget {
                 label: Text(
                   r == null
                       ? 'Movimiento · elegir figura'
+                      : r.corner != null
+                      ? '${r.corner!.first.label} o ${r.corner!.second.label} · elegir ✓'
                       : '${r.cost}/${r.budget} · ${movementLabel(r.status)}',
                   // La ruta sigue siendo un ensayo; la destrucción solo se confirma
                   // mediante el mismo comando que desplaza la figura.
@@ -65,14 +127,8 @@ class MovementToolbar extends StatelessWidget {
             IconButton(
               key: const ValueKey('movement-apply'),
               tooltip: 'Confirmar movimiento',
-              onPressed: r?.canConfirm == true
-                  ? () {
-                      final error = controller.confirmMovement();
-                      if (error != null) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(error)));
-                      }
-                    }
+              onPressed: r?.canConfirm == true || r?.corner != null
+                  ? () => _confirm(context, controller)
                   : null,
               icon: const Icon(Icons.check),
             ),
@@ -180,7 +236,9 @@ class _MovementDialogState extends State<MovementDialog> {
                 if (r != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    movementLabel(r.status),
+                    r.corner == null
+                        ? movementLabel(r.status)
+                        : 'ELIGE UN LADO',
                     key: const ValueKey('movement-result'),
                     style: TextStyle(
                       color: movementColor(r.status),
@@ -308,17 +366,14 @@ class _MovementDialogState extends State<MovementDialog> {
                   ),
                   FilledButton(
                     key: const ValueKey('movement-confirm'),
-                    onPressed: r.canConfirm
-                        ? () {
-                            final error = c.confirmMovement();
-                            if (error == null) {
-                              Navigator.pop(context);
-                            } else {
-                              setState(() => _error = error);
-                            }
-                          }
+                    onPressed: r.canConfirm || r.corner != null
+                        ? () => _confirm(context, c, report: true)
                         : null,
-                    child: const Text('Confirmar movimiento'),
+                    child: Text(
+                      r.corner == null
+                          ? 'Confirmar movimiento'
+                          : 'Elegir casilla y confirmar',
+                    ),
                   ),
                 ],
                 if (_error != null)

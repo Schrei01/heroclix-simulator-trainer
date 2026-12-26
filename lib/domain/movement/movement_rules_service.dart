@@ -216,8 +216,9 @@ final class MovementRulesService {
     VisionSnapshot w,
     Character f,
     CellCoordinate a,
-    CellCoordinate b,
-  ) {
+    CellCoordinate b, {
+    CellCoordinate? Function(CornerChoice)? chooseSide,
+  }) {
     if (!w.dimensions.contains(a) || !w.dimensions.contains(b)) {
       return const StepEvaluation(
         MovementStatus.invalid,
@@ -274,6 +275,25 @@ final class MovementRulesService {
       for (var i = 0; i < alternatives.length; i++)
         '${sides[i].label}: ${alternatives[i].reason}',
     ];
+    final left = alternatives.first, right = alternatives.last;
+    if (left.status == MovementStatus.valid &&
+        right.status == MovementStatus.valid &&
+        left.stop == right.stop &&
+        left.destroyedBlocking.contains(sides.first) &&
+        right.destroyedBlocking.contains(sides.last) &&
+        left.destroyedWalls.length == right.destroyedWalls.length) {
+      final corner = (from: a, to: b, first: sides.first, second: sides.last);
+      final choice = chooseSide?.call(corner);
+      if (!sides.contains(choice)) {
+        return StepEvaluation(
+          MovementStatus.notEvaluated,
+          'Elige qué bloqueado destruir: ${sides.first.label} o ${sides.last.label}.',
+          '16.8a / 27.5d',
+          corner: corner,
+        );
+      }
+      return alternatives[choice == sides.first ? 0 : 1];
+    }
     alternatives.sort((a, b) {
       final restriction =
           (a.status == MovementStatus.invalid
@@ -364,10 +384,15 @@ final class MovementRulesService {
     Iterable<CellCoordinate> path, {
     MovementContext context = const MovementContext(),
     bool prefix = false,
+    List<CellCoordinate> choices = const [],
   }) {
     final route = List<CellCoordinate>.of(path), f = figure(w, id);
     final events = <MovementEvent>[];
     var current = w, mustStop = false;
+    var choiceIndex = 0;
+    CornerChoice? pending;
+    CellCoordinate? nextChoice(CornerChoice corner) =>
+        choiceIndex < choices.length ? choices[choiceIndex++] : null;
     final destroyedBlocks = <CellCoordinate>{}, destroyedWalls = <EdgeWall>{};
     RouteEvaluation finish(
       MovementStatus status,
@@ -391,7 +416,8 @@ final class MovementRulesService {
         budget: f?.speed ?? 0,
         reason: reason,
         events: events,
-        complete: !prefix,
+        corner: pending,
+        complete: !prefix && pending == null,
         mustStop: mustStop,
         changes:
             status == MovementStatus.valid &&
@@ -463,7 +489,17 @@ final class MovementRulesService {
           i,
         );
       }
-      final result = validateTranslation(current, f, route[i - 1], route[i]);
+      final result = validateTranslation(
+        current,
+        f,
+        route[i - 1],
+        route[i],
+        chooseSide: nextChoice,
+      );
+      pending = result.corner;
+      if (pending != null) {
+        return finish(result.status, result.reason, result.rule, i);
+      }
       events.add(MovementEvent(i, route[i], result.rule, result.reason));
       if (result.status != MovementStatus.valid) {
         final invalidLanding = !prefix && i == route.length - 1
@@ -579,9 +615,10 @@ final class MovementRulesService {
     VisionSnapshot w,
     Character f,
     CellCoordinate from,
-    CellCoordinate to,
-  ) {
-    final reference = validateStep(w, f, from, to);
+    CellCoordinate to, {
+    CellCoordinate? Function(CornerChoice)? chooseSide,
+  }) {
+    final reference = validateStep(w, f, from, to, chooseSide: chooseSide);
     if (reference.status != MovementStatus.valid ||
         f.footprint == Footprint.single) {
       return reference;
@@ -595,7 +632,8 @@ final class MovementRulesService {
         if (x == 0 && y == 0) continue;
         final a = CellCoordinate(column: from.column + x, row: from.row + y);
         final b = CellCoordinate(column: to.column + x, row: to.row + y);
-        final part = validateStep(w, f, a, b);
+        final part = validateStep(w, f, a, b, chooseSide: chooseSide);
+        if (part.corner != null) return part;
         blocking.addAll(part.destroyedBlocking);
         walls.addAll(part.destroyedWalls);
         if (part.status != MovementStatus.valid ||

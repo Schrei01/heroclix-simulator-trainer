@@ -314,7 +314,7 @@ final class EditorController extends ValueNotifier<BoardSession> {
     }
   }
 
-  String? confirmMovement() {
+  String? confirmMovement({List<CellCoordinate> choices = const []}) {
     final m = movement, original = m.original, id = m.sourceId;
     if (original == null ||
         id == null ||
@@ -329,6 +329,7 @@ final class EditorController extends ValueNotifier<BoardSession> {
       id,
       m.route,
       context: m.context,
+      choices: choices,
     );
     if (!fresh.canConfirm) return fresh.reason;
     return attempt(

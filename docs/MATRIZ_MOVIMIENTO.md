@@ -5,6 +5,16 @@ enlazado por [WizKids](https://wizkids.com/heroclix/gameplay/rules-format/) y re
 el 2026-11-16, ampliado con §15.1/27.5c el 2026-11-18. Se conserva la edición registrada. No se transcribe el reglamento.
 El PDF local y su SHA-256 están registrados en MATRIZ_REGLAS_VISION.md.
 
+## Destrucción en una intersección
+
+Los apartados 10.4, 16.8a y 27.5d se interpretan conjuntamente. El paso diagonal
+atraviesa un lado de la esquina. Si ambos lados bloqueados son equivalentes,
+el reglamento consultado no especifica un desempate. GridLab deja elegir al
+jugador al confirmar y vuelve a evaluar la ruta con esa elección.
+En A1 → B2 → C3 → D4 sobre el bloque B2/C2/B3/C3 se convierten en escombros
+B2, C3 y la lateral elegida (B3 o C2). Cancelar conserva el ensayo y el mapa.
+Deshacer revierte el movimiento y los escombros en una sola operación.
+
 ## SOPORTADAS
 
 | Condición | Decisión implementada | Fuente | Contrato |

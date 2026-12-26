@@ -35,6 +35,12 @@ class MainActivity : FlutterActivity() {
                 }
                 try {
                     when (call.method) {
+                        "openManual" -> {
+                            val uri = Uri.parse(call.arguments as String)
+                            require(uri.scheme == "https" && uri.host == "wizkids.com" && uri.path?.endsWith(".pdf") == true)
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            result.success(null)
+                        }
                         "pickJson" -> {
                             pending = result; pendingCode = openCode
                             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {

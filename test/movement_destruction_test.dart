@@ -171,19 +171,85 @@ void main() {
   });
 
   test(
-    '§16.8a diagonal por dos lados bloqueados elige solo un lado consistente',
+    '§16.8a no decide automáticamente entre dos bloqueados equivalentes',
     () {
       final w = mw(
         abilities: [destroy],
         terrain: {'A2': TerrainType.blocking, 'B1': TerrainType.blocking},
       );
       final r = me(w, 'A1 B2');
-      expect(r.status, MovementStatus.valid);
-      expect(r.changes!.blocking.length, 1);
-      expect(r.changes!.blocking, {vc('A2')});
-      expect(r.changes!.terrain.at(vc('B1')).type, TerrainType.blocking);
+      expect(r.canConfirm, isFalse);
+      expect(r.changes, isNull);
+      expect({r.corner!.first, r.corner!.second}, {vc('A2'), vc('B1')});
     },
   );
+
+  test(
+    'dos esquinas exigen dos elecciones válidas antes de alterar el mapa',
+    () {
+      final c = EditorController();
+      addTearDown(c.dispose);
+      c.loadScenario(
+        visionSession(
+          mw(
+            abilities: [destroy],
+            terrain: {
+              for (final cell in ['A2', 'B1', 'B3', 'C2'])
+                cell: TerrainType.blocking,
+            },
+          ),
+        ),
+      );
+      c.setTool(EditorTool.movement);
+      c.beginMovement('figure-1');
+      c.movementCell(vc('B2'));
+      c.movementCell(vc('C3'));
+      expect(c.confirmMovement(choices: [vc('A2')]), isNotNull);
+      expect(c.confirmMovement(choices: [vc('A2'), vc('D4')]), isNotNull);
+      expect(c.value.terrain.debrisCells, isEmpty);
+      expect(c.confirmMovement(choices: [vc('A2'), vc('C2')]), isNull);
+      expect(c.value.terrain.debrisCells, {vc('A2'), vc('C2')});
+    },
+  );
+
+  for (final selected in ['B3', 'C2']) {
+    testWidgets('cuadro 2×2 A1 a D4 elige $selected y deshace todo', (t) async {
+      final c = await openRules(
+        t,
+        data: mw(
+          abilities: [destroy],
+          terrain: {
+            for (final cell in ['B2', 'B3', 'C2', 'C3'])
+              cell: TerrainType.blocking,
+          },
+        ),
+      );
+      await press(t, 'tool-movement');
+      await stroke(t, c, ['A1', 'D4']);
+      expect(c.movement.result!.corner, isNotNull);
+      expect(c.confirmMovement(), isNotNull);
+      await press(t, 'movement-apply');
+      await press(t, 'corner-cancel');
+      expect(c.value.terrain.debrisCells, isEmpty);
+      expect(c.value.characters.all.single.position, vc('A1'));
+      if (selected == 'B3') {
+        await press(t, 'movement-report');
+        await press(t, 'movement-confirm');
+      } else {
+        await press(t, 'movement-apply');
+      }
+      await press(t, 'corner-$selected');
+      expect(c.value.terrain.debrisCells, {vc('B2'), vc('C3'), vc(selected)});
+      expect(
+        c.value.terrain.at(vc(selected == 'B3' ? 'C2' : 'B3')).type,
+        TerrainType.blocking,
+      );
+      expect(c.value.characters.all.single.position, vc('D4'));
+      c.undo();
+      expect(c.value.terrain.debrisCells, isEmpty);
+      expect(c.value.characters.all.single.position, vc('A1'));
+    });
+  }
 
   test('diagonal destruye únicamente los muros del lado menos destructivo', () {
     final w = mw(
