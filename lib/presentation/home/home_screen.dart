@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/demo_ads.dart';
+
 import '../../application/home_catalog.dart';
 import '../../domain/app_mode.dart';
 import '../../domain/app_info.dart';
@@ -12,22 +14,27 @@ import '../help/info_screen.dart';
 import '../examples/examples_screen.dart';
 import '../priority/priority_controller.dart';
 import '../priority/priority_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     required this.editorController,
     required this.trainingController,
     required this.priorityController,
+    required this.onLocaleChanged,
     super.key,
   });
 
   final EditorController editorController;
   final TrainingController trainingController;
   final PriorityController priorityController;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
+      bottomNavigationBar: const DemoBanner(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -56,8 +63,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Tu espacio de práctica táctica.',
+                  Text(
+                    l10n.tagline,
                     style: TextStyle(
                       color: AppTheme.accent,
                       fontSize: 18,
@@ -65,16 +72,12 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Construye tu escenario y ensaya movimiento, distancias, alcance y visión con '
-                    'explicaciones y referencias. Practica ejercicios y administra turnos '
-                    'de partidas físicas con Priority.',
-                  ),
+                  Text(l10n.intro),
                   const SizedBox(height: 32),
                   Semantics(
                     header: true,
                     child: Text(
-                      'Elige una herramienta',
+                      l10n.chooseTool,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
@@ -121,10 +124,7 @@ class HomeScreen extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 28),
-                  const Text(
-                    'Sin cuentas ni conexión a internet. '
-                    'Escenario temporal mientras la app está abierta. Guarda en biblioteca para conservarlo.',
-                  ),
+                  Text(l10n.offlineNote),
                   const SizedBox(height: 16),
                   Wrap(
                     spacing: 12,
@@ -140,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.collections_bookmark_outlined),
-                        label: const Text('Ejemplos locales'),
+                        label: Text(l10n.localExamples),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey('open-guide'),
@@ -151,7 +151,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.help_outline),
-                        label: const Text('Guía rápida'),
+                        label: Text(l10n.quickGuide),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey('open-about'),
@@ -162,7 +162,17 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.info_outline),
-                        label: const Text('Acerca de'),
+                        label: Text(l10n.about),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('toggle-language'),
+                        onPressed: () => onLocaleChanged(
+                          l10n.isEnglish
+                              ? const Locale('es')
+                              : const Locale('en'),
+                        ),
+                        icon: const Icon(Icons.language),
+                        label: Text(l10n.language),
                       ),
                     ],
                   ),
@@ -222,17 +232,17 @@ class _ModeCard extends StatelessWidget {
     final (title, description, icon) = switch (mode) {
       AppMode.editor => (
         'Editor',
-        'Construye escenarios, consulta visión y alcance, ensaya rutas y compara posiciones.',
+        AppLocalizations.of(context).editorDescription,
         Icons.edit_outlined,
       ),
       AppMode.trainer => (
         'Entrenador',
-        'Practica con ejercicios y explicaciones.',
+        AppLocalizations.of(context).trainerDescription,
         Icons.school_outlined,
       ),
       AppMode.priority => (
         'Priority',
-        'Gestiona turnos, prioridad, acciones, tiempos y puntos en partidas físicas de 2 a 6 jugadores.',
+        AppLocalizations.of(context).priorityDescription,
         Icons.groups_outlined,
       ),
     };

@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'presentation/home/home_screen.dart';
 import 'presentation/beta/beta_access_gate.dart';
 import 'domain/app_info.dart';
+import 'domain/beta_expiration.dart';
 import 'presentation/editor/editor_controller.dart';
 import 'presentation/theme/app_theme.dart';
 import 'presentation/training/training_controller.dart';
 import 'application/training/training_repository.dart';
 import 'presentation/training/training_scope.dart';
 import 'presentation/priority/priority_controller.dart';
+import 'l10n/app_localizations.dart';
 
 import 'dart:async';
 
@@ -30,6 +32,7 @@ class HeroClixApp extends StatefulWidget {
 }
 
 class _HeroClixAppState extends State<HeroClixApp> with WidgetsBindingObserver {
+  Locale _locale = const Locale('es');
   late final _priorityController =
       widget.priorityController ?? PriorityController();
   late final _editorController = widget.controller ?? EditorController();
@@ -73,21 +76,26 @@ class _HeroClixAppState extends State<HeroClixApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
-      locale: const Locale('es'),
-      supportedLocales: const [Locale('es')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('es'), Locale('en')],
+      locale: _locale,
+      localizationsDelegates: const [
+        AppLocalizationsDelegate(),
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       theme: AppTheme.dark,
-      builder: (context, child) => BetaAccessGate(
-        clock: widget.clock,
-        child: TrainingScope(
+      builder: (context, child) {
+        final content = TrainingScope(
           controller: _trainingController,
           child: child ?? const SizedBox.shrink(),
-        ),
-      ),
+        );
+        if (BetaExpiration.playStore) return content;
+        return BetaAccessGate(clock: widget.clock, child: content);
+      },
       home: HomeScreen(
         editorController: _editorController,
         trainingController: _trainingController,
         priorityController: _priorityController,
+        onLocaleChanged: (locale) => setState(() => _locale = locale),
       ),
     );
   }
