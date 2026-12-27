@@ -1,3 +1,4 @@
+import '../../domain/terrain/terrain.dart';
 import '../../domain/characters/movement_ability.dart';
 
 import 'dart:convert';
@@ -58,6 +59,14 @@ final class ScenarioCodec {
             'speed': figure.speed,
             if (figure.speedPower != null)
               'speedPower': figure.speedPower!.name,
+            if (figure.attackPower != null)
+              'attackPower': figure.attackPower!.name,
+            if (figure.combat != freshCombat)
+              'combat': {
+                'tokens': figure.combat.tokens,
+                'moved': figure.combat.moved,
+                'holding': figure.combat.holding,
+              },
             'range': figure.range,
             'visionAbilities': [
               for (final a
@@ -80,6 +89,11 @@ final class ScenarioCodec {
       'environment': layers['environment'],
       'indoorCells': layers['indoorCells'],
       'debrisCells': layers['debrisCells'],
+      if (state.terrain.markers.isNotEmpty)
+        'pacMarkers': [
+          for (final m in state.terrain.markers)
+            {'cell': m.cell.label, 'owner': m.owner},
+        ],
       'counters': {
         'nextCharacter': state.nextCharacter,
         'nextTeam': state.nextTeam,
@@ -169,6 +183,8 @@ final class ScenarioCodec {
         if (version != 1) 'transitions',
         if (version == 4 || version == 5) ...{'environment', 'indoorCells'},
         if (version == 5) 'debrisCells',
+        if (version == 5 && source is Map && source.containsKey('pacMarkers'))
+          'pacMarkers',
       });
       if (root['schemaVersion'] is! int ||
           (version != 1 &&
@@ -252,6 +268,8 @@ final class ScenarioCodec {
           'speed',
           if (version == 5 && value is Map && value.containsKey('speedPower'))
             'speedPower',
+          for (final key in ['attackPower', 'combat'])
+            if (version == 5 && value is Map && value.containsKey(key)) key,
           'range',
           if (version != 1) ...['visionAbilities', 'size'],
           if (version == 3 || version == 4 || version == 5) 'movementAbilities',
@@ -314,6 +332,24 @@ final class ScenarioCodec {
         if (data.containsKey('speedPower') && power == null) {
           throw const FormatException('Poder de velocidad desconocido.');
         }
+        final attack = AttackPower.values
+            .where((p) => p.name == data['attackPower'])
+            .firstOrNull;
+        if (data.containsKey('attackPower') && attack == null) {
+          throw const FormatException('Poder de ataque desconocido.');
+        }
+        var combat = freshCombat;
+        if (data.containsKey('combat')) {
+          final state = object(data['combat'], {'tokens', 'moved', 'holding'});
+          if (state['moved'] is! bool || state['holding'] is! bool) {
+            throw const FormatException('Estado de ataque inválido.');
+          }
+          combat = (
+            tokens: integer(state['tokens'], 0, 2),
+            moved: state['moved'] as bool,
+            holding: state['holding'] as bool,
+          );
+        }
         final figure = Character(
           id: id,
           label: data['label'] as String,
@@ -326,6 +362,8 @@ final class ScenarioCodec {
               height: integer(footprint['height'], 1, 40),
             ),
             speedPower: power,
+            attackPower: attack,
+            combat: combat,
             speed: integer(data['speed'], 0, 99),
             range: integer(data['range'], 0, 99),
             abilities: abilities,
@@ -353,11 +391,31 @@ final class ScenarioCodec {
         'transitions': version != 1 ? root['transitions'] : const <Object?>[],
       }, dimensions);
       final counters = object(root['counters'], {'nextCharacter', 'nextTeam'});
+      final effects = <PacMarker>{};
+      if (root.containsKey('pacMarkers')) {
+        final items = root['pacMarkers'];
+        if (items is! List ||
+            items.length > dimensions.cellCount * (teams.length + 1)) {
+          throw const FormatException('Marcadores inválidos.');
+        }
+        for (final item in items) {
+          final marker = object(item, {'cell', 'owner'});
+          final cell = CellCoordinate.parse(text(marker['cell'], 12));
+          final owner = marker['owner'];
+          if (!dimensions.contains(cell) ||
+              layers.terrain.at(cell).type == TerrainType.blocking ||
+              (owner != null && !teams.any((t) => t.id == owner)) ||
+              effects.any((m) => m.cell == cell && m.owner == owner)) {
+            throw const FormatException('Marcador PAC inválido.');
+          }
+          effects.add((cell: cell, owner: owner as String?));
+        }
+      }
       final session = BoardSession.restore(
         dimensions: dimensions,
         teams: teams,
         characters: characters,
-        terrain: layers.terrain,
+        terrain: layers.terrain.withMarkers(effects),
         walls: layers.walls,
         nextCharacter: integer(
           counters['nextCharacter'],

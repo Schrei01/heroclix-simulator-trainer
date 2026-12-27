@@ -200,6 +200,34 @@ El tablero de práctica es independiente del Editor. Una edición diferente, una
 solución que difiere del motor o un caso No evaluado inhabilita la autocorrección.
 Detalles del banco, estadísticas, persistencia y límites: [ENTRENADOR](docs/ENTRENADOR.md).
 
+## PAC de ataque
+
+En la ficha toca **PAC** y despliega **Velocidad** o **Ataque**. Cada categoría
+conserva un poder independiente. Acepta y guarda la ficha. En **Movimiento**,
+toca la figura y el nombre de su poder. La barra se desplaza lateralmente.
+El motor sigue [el reglamento de julio de 2026](https://wizkids.com/heroclix/gameplay/rules-format/)
+en §§10–12, 16–17, 27.1 y 27.2.
+
+- Charge permite elegir Quake y Running Shot permite Energy Explosion o Pulse
+  Wave cuando corresponda. En los ataques de área marca a quienes impactaste.
+  La app calcula objetivos, daño base y retrocesos. El daño y la curación
+  se aplican al dial físico. Introduce las tiradas, el daño impreso y las
+  reducciones cuando se soliciten.
+- Incapacitate añade hasta dos fichas por personaje. Para corregirlas,
+  selecciona la figura y toca el contador. La app no administra la fase de
+  limpieza ni las acciones de la partida desde el editor.
+- Smoke Cloud y Telekinesis abren una cuadrícula. Para quitar parte de una
+  cadena de humo, vuelve a tocar la primera casilla que quieras retirar.
+  En Smoke Cloud o Poison usa **Inicio de turno** al comenzar el turno
+  correspondiente. Se retira el humo del equipo y se reinicia el registro
+  de movimiento y colocación del turno anterior.
+- Super Strength y Telekinesis permiten preparar marcadores obstaculizadores
+  móviles de una casilla. Recoger y soltar usan un movimiento de cero casillas.
+  Lanzar usa los valores predeterminados de alcance 4 y daño 2. El humo y
+  los escombros permanecen inmóviles. Los marcadores con valores propios,
+  las maniobras de recogida en mitad de un trazo y las excepciones de cartas
+  se resuelven en mesa.
+
 ## Poderes de velocidad
 
 En la ficha de la figura, abre **PAC**, elige un poder y acepta. El editor
@@ -218,7 +246,7 @@ del 1 de julio de 2026, §§10, 11, 12.6, 24.2, 27.1 y 27.5.
   La figura controlada puede atacar antes o después de mover. Terminar
   descarta el cambio temporal de equipo. Force Blast muestra el destino y
   el daño por retroceso antes de aplicar el desplazamiento.
-- El editor modela un objetivo por ataque, figuras de tamaño normal y
+- El editor modela un objetivo inicial por ataque individual, figuras de tamaño normal y
   retroceso desde una base individual. Las bases múltiples no pueden sufrir
   retroceso. Los diales, dados, pasajeros, símbolos de varios objetivos y
   excepciones de cartas se resuelven en mesa. Indica el resultado que solicita

@@ -42,6 +42,8 @@ BoardSession publicDiagnosticBoard(BoardSession original) {
           position: d.position,
           footprint: d.footprint,
           speedPower: d.speedPower,
+          attackPower: d.attackPower,
+          combat: d.combat,
           speed: d.speed,
           range: d.range,
           abilities: d.abilities,

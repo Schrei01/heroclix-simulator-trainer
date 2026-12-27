@@ -51,6 +51,7 @@ void main() {
       for (final power in SpeedPower.values) {
         await openFigure(t);
         await press(t, 'open-pac');
+        await press(t, 'pac-speed');
         await press(t, 'pac-${power.name}');
         expect(find.text(power.details.$3), findsOneWidget);
         await press(t, 'picker-accept');

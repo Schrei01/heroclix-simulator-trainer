@@ -80,105 +80,194 @@ extension SpeedPowerDisplay on SpeedPower {
   };
 }
 
-class SpeedPowerPicker extends StatelessWidget {
-  const SpeedPowerPicker({
+typedef PowerInfo = (String, int, String, String);
+
+extension AttackDisplay on AttackPower {
+  PowerInfo get details => switch (this) {
+    AttackPower.bladesClawsFangs => (
+      'Blades/Claws/Fangs',
+      0xffed4343,
+      'Un impacto CLOSE individual permite sustituir el daño por 1d6, mínimo daño impreso menos 1.',
+      'On a single close hit, optionally use 1d6 damage, minimum printed damage minus 1.',
+    ),
+    AttackPower.energyExplosion => (
+      'Energy Explosion',
+      0xffff922f,
+      'RANGE incluye a todos los adyacentes al objetivo. 2 de daño por impacto.',
+      'RANGE also targets everyone adjacent to the target. 2 damage per hit.',
+    ),
+    AttackPower.pulseWave => (
+      'Pulse Wave',
+      0xffffdf43,
+      'RANGE 4. Anula poderes y habilidades en el área. Usa defensa impresa. 1 de daño por impacto.',
+      'RANGE 4. Suppress powers and abilities in the area. Use printed defense. 1 damage per hit.',
+    ),
+    AttackPower.quake => (
+      'Quake',
+      0xff9bd65c,
+      'CLOSE destruye bloqueado a una casilla. Ataca a todos los rivales adyacentes por 2 con retroceso opcional.',
+      'CLOSE destroys blocking within one square. Attack all adjacent enemies for 2 with optional knockback.',
+    ),
+    AttackPower.superStrength => (
+      'Super Strength',
+      0xff22884a,
+      'Retroceso opcional en CLOSE. Permite manipular marcadores de terreno aptos.',
+      'Optional close knockback. Handle eligible terrain markers.',
+    ),
+    AttackPower.incapacitate => (
+      'Incapacitate',
+      0xff73c9f5,
+      'Puedes dar una ficha de acción a cada impactado en lugar del daño normal.',
+      'Optionally give each hit character an action token instead of normal damage.',
+    ),
+    AttackPower.psychicBlast => (
+      'Penetrating/Psychic Blast',
+      0xff356cd5,
+      'El daño de ataques a distancia es penetrante.',
+      'Range attacks deal penetrating damage.',
+    ),
+    AttackPower.smokeCloud => (
+      'Smoke Cloud',
+      0xff9851ce,
+      'POWER coloca hasta 6 humos conectados. Alcance mínimo 4. Ataque −1 a rivales en humo hasta tu próximo turno.',
+      'POWER places up to 6 connected smoke markers. Minimum range 4. Enemies in smoke get −1 attack until your next turn.',
+    ),
+    AttackPower.precisionStrike => (
+      'Precision Strike',
+      0xffed9bc7,
+      'El daño no puede reducirse por debajo de 1. Super Senses rival −1.',
+      'Damage cannot be reduced below 1. Opposing Super Senses −1.',
+    ),
+    AttackPower.poison => (
+      'Poison',
+      0xff9299a4,
+      'FREE inflige 1 a cada rival adyacente si no te moviste ni fuiste colocado este turno.',
+      'FREE deals 1 to each adjacent enemy if you have not moved or been placed this turn.',
+    ),
+    AttackPower.stealEnergy => (
+      'Steal Energy',
+      0xff16191d,
+      'Cura 1 clic tras impactar y causar daño con un ataque CLOSE.',
+      'Heal 1 click after a close attack hits and deals damage.',
+    ),
+    AttackPower.telekinesis => (
+      'Telekinesis',
+      0xffffffff,
+      'POWER coloca un aliado de base individual o un marcador. Alcance mínimo 4 y desplazamiento máximo 4 con visión.',
+      'POWER places a single-base ally or marker. Minimum range 4 and maximum displacement 4 with line of fire.',
+    ),
+  };
+}
+
+class PacPicker extends StatefulWidget {
+  const PacPicker({
     super.key,
     required this.selected,
+    required this.attack,
     required this.onChange,
+    required this.onAttack,
   });
   final SpeedPower? selected;
+  final AttackPower? attack;
   final ValueChanged<SpeedPower?> onChange;
+  final ValueChanged<AttackPower?> onAttack;
+  @override
+  State<PacPicker> createState() => _PacPickerState();
+}
+
+class _PacPickerState extends State<PacPicker> {
+  String? open;
   @override
   Widget build(BuildContext context) {
     final en = Localizations.localeOf(context).languageCode == 'en';
+    Widget section<T extends Enum>(
+      String id,
+      String name,
+      IconData icon,
+      List<T> values,
+      T? selected,
+      PowerInfo Function(T) info,
+      ValueChanged<T?> onChange,
+    ) {
+      final expanded = open == id;
+      return Column(
+        children: [
+          ListTile(
+            key: ValueKey('pac-$id'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              icon,
+              color: selected == null
+                  ? AppTheme.muted
+                  : Color(info(selected).$2),
+            ),
+            title: Text(name),
+            subtitle: Text(
+              selected == null
+                  ? (en ? 'No power' : 'Sin poder')
+                  : info(selected).$1,
+            ),
+            trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+            onTap: () => setState(() => open = expanded ? null : id),
+          ),
+          if (expanded)
+            for (final p in <T?>[null, ...values])
+              ListTile(
+                key: ValueKey(
+                  'pac-${p?.name ?? (id == "speed" ? "none" : "attack-none")}',
+                ),
+                selected: p == selected,
+                selectedTileColor: const Color(0xff234842),
+                selectedColor: AppTheme.accent,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                minLeadingWidth: 18,
+                leading: p == null
+                    ? const Icon(Icons.block)
+                    : Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: Color(info(p).$2),
+                          border: Border.all(color: Colors.white54),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                title: Text(
+                  p == null ? (en ? 'No power' : 'Sin poder') : info(p).$1,
+                ),
+                subtitle: p != null && p == selected
+                    ? Text(en ? info(p).$4 : info(p).$3)
+                    : null,
+                trailing: p == selected ? const Icon(Icons.check) : null,
+                onTap: () => onChange(p),
+              ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          en ? 'PAC · Speed' : 'PAC · Velocidad',
-          style: Theme.of(context).textTheme.titleLarge,
+        Text('PAC', style: Theme.of(context).textTheme.titleLarge),
+        section<SpeedPower>(
+          'speed',
+          en ? 'Speed' : 'Velocidad',
+          Icons.speed,
+          SpeedPower.values,
+          widget.selected,
+          (p) => p.details,
+          widget.onChange,
         ),
-        const SizedBox(height: 6),
-        Text(
-          en
-              ? 'Passive effects apply automatically. Use Movement to activate actions.'
-              : 'Los efectos pasivos se aplican automáticamente. Activa las acciones desde Movimiento.',
+        const Divider(height: 1),
+        section<AttackPower>(
+          'attack',
+          en ? 'Attack' : 'Ataque',
+          Icons.gps_fixed,
+          AttackPower.values,
+          widget.attack,
+          (p) => p.details,
+          widget.onAttack,
         ),
-        const SizedBox(height: 12),
-        for (final power in <SpeedPower?>[null, ...SpeedPower.values])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: Material(
-              color: selected == power
-                  ? const Color(0xff234842)
-                  : AppTheme.background,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(
-                  color: selected == power
-                      ? AppTheme.accent
-                      : Colors.transparent,
-                ),
-              ),
-              child: InkWell(
-                key: ValueKey('pac-${power?.name ?? "none"}'),
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => onChange(power),
-                child: Semantics(
-                  selected: selected == power,
-                  button: true,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 13,
-                    ),
-                    child: Row(
-                      children: [
-                        if (power == null)
-                          const Icon(Icons.block, size: 19)
-                        else
-                          Container(
-                            width: 19,
-                            height: 19,
-                            decoration: BoxDecoration(
-                              color: Color(power.details.$2),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: Colors.white54),
-                            ),
-                          ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                power?.details.$1 ??
-                                    (en ? 'No power' : 'Sin poder'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              if (power != null && power == selected)
-                                Text(en ? power.details.$4 : power.details.$3),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          selected == power
-                              ? Icons.check_circle
-                              : Icons.radio_button_unchecked,
-                          color: selected == power
-                              ? AppTheme.accent
-                              : AppTheme.muted,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

@@ -316,7 +316,10 @@ final class BoardSession {
     }
     _checkFigureTerrain(figure.data.at(position));
     return _copy(
-      characters: characters.move(id, position, dimensions),
+      characters: characters.update(
+        figure.revised(figure.data.at(position).status(moved: true)),
+        dimensions,
+      ),
       selectedCharacterId: id,
       selectedCell: position,
     );
@@ -403,6 +406,7 @@ final class BoardSession {
     if (next == dimensions) return this;
     if (terrain.cells.keys.any((cell) => !next.contains(cell)) ||
         terrain.indoorCells.any((cell) => !next.contains(cell)) ||
+        terrain.markers.any((m) => !next.contains(m.cell)) ||
         terrain.debrisCells.any((cell) => !next.contains(cell)) ||
         walls.edges.values.any((edge) => !edge.isInternal(next)) ||
         terrain.transitions.any((edge) => !edge.isInternal(next))) {
@@ -586,6 +590,7 @@ final class BoardSession {
         targets.any(terrain.cells.containsKey) ||
         targets.any(terrain.indoorCells.contains) ||
         targets.any(terrain.debrisCells.contains) ||
+        targets.any(terrain.marked) ||
         terrain.transitions.any(touches);
     if (!terrainChanged && edges.isEmpty && figures.isEmpty) return this;
     var remaining = characters;
@@ -617,7 +622,11 @@ final class BoardSession {
 
   BoardSession clearTerrain() => _copy(
     terrain: terrain.paint(
-      {...terrain.cells.keys, ...terrain.debrisCells},
+      {
+        ...terrain.cells.keys,
+        ...terrain.debrisCells,
+        ...terrain.markers.map((m) => m.cell),
+      },
       TerrainType.clear,
       dimensions,
     ),
@@ -656,6 +665,7 @@ final class BoardSession {
     }
     if (terrain.cells.keys.any((cell) => !dimensions.contains(cell)) ||
         terrain.indoorCells.any((cell) => !dimensions.contains(cell)) ||
+        terrain.markers.any((m) => !dimensions.contains(m.cell)) ||
         terrain.debrisCells.any((cell) => !dimensions.contains(cell)) ||
         walls.edges.values.any((edge) => !edge.isInternal(dimensions)) ||
         characters.all.any(

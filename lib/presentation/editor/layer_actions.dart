@@ -80,6 +80,8 @@ Future<void> deleteAtCell(
   if (!hasDeletableContent(state, cell)) return;
   final name = figure != null
       ? 'el personaje ${figure.label}'
+      : state.terrain.marked(cell)
+      ? 'el marcador PAC'
       : state.terrain.debrisCells.contains(cell)
       ? 'los escombros (debris)'
       : terrain.type != TerrainType.clear
@@ -101,6 +103,16 @@ Future<void> deleteAtCell(
   if (!context.mounted) return;
   final error = controller.attempt((s) {
     if (figure != null) return s.deleteCharacter(figure.id);
+    if (state.terrain.marked(cell)) {
+      final top = s.terrain.markers.lastWhere((m) => m.cell == cell);
+      return s.replaceLayers(
+        terrain: s.terrain.withMarkers(
+          s.terrain.markers.where((m) => m != top),
+        ),
+        walls: s.walls,
+        characters: s.characters,
+      );
+    }
     if (state.terrain.debrisCells.contains(cell)) return s.removeDebris([cell]);
     if (terrain.type != TerrainType.clear) {
       return s.paintTerrain([cell], TerrainType.clear);

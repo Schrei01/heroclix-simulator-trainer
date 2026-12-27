@@ -14,7 +14,10 @@ import '../../domain/characters/character.dart';
 import '../../domain/movement/speed_actions.dart';
 import '../editor/speed_power_picker.dart';
 
+import '../../application/board/attack_actions.dart';
+import '../../domain/rules/line_of_sight.dart';
 part 'speed_controls.dart';
+part 'attack_controls.dart';
 
 Future<void> showMovementReport(
   BuildContext context,
@@ -155,7 +158,7 @@ class MovementToolbar extends StatelessWidget {
             ),
           ],
         ),
-        if (m.sourceId != null) _PowerBar(controller),
+        if (m.sourceId != null) _PowerBar(controller, context),
         if (r?.changes case final changes?)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),

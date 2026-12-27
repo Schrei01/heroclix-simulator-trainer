@@ -59,7 +59,11 @@ final class BoardPainter extends CustomPainter {
     canvas.drawRect(grid, Paint()..color = AppTheme.surface);
     final terrain = session?.terrain;
     if (terrain != null) {
-      for (final cellKey in {...terrain.cells.keys, ...terrain.debrisCells}) {
+      for (final cellKey in {
+        ...terrain.cells.keys,
+        ...terrain.debrisCells,
+        ...terrain.markers.map((m) => m.cell),
+      }) {
         final type = terrain.at(cellKey).type;
         final debris = terrain.debrisCells.contains(cellKey);
         if (type == TerrainType.clear) continue;
@@ -84,7 +88,26 @@ final class BoardPainter extends CustomPainter {
               ? const Color(0xff79c9ff)
               : const Color(0xff87d8c0)
           ..strokeWidth = 1.5;
-        if (debris) {
+        if (terrain.marked(cellKey)) {
+          final smoke = terrain.markers.any(
+            (m) => m.cell == cellKey && m.owner != null,
+          );
+          if (smoke) {
+            for (final x in [-0.25, 0.0, 0.25]) {
+              canvas.drawCircle(
+                rect.center +
+                    Offset(cell * x, x == 0 ? -cell * .08 : cell * .07),
+                cell * .21,
+                Paint()..color = const Color(0xffc4a0e9),
+              );
+            }
+          } else {
+            canvas.drawRect(
+              rect.deflate(cell * .22),
+              Paint()..color = const Color(0xff79cbb5),
+            );
+          }
+        } else if (debris) {
           for (double x = rect.left + 9; x < rect.right; x += 17) {
             for (double y = rect.top + 13; y < rect.bottom; y += 17) {
               canvas.drawPath(
@@ -273,6 +296,26 @@ final class BoardPainter extends CustomPainter {
           );
         }
         _text(canvas, '${figure.label}\n${team.code}', rect.center);
+        if (figure.combat.holding) {
+          canvas.drawRect(
+            Rect.fromCenter(
+              center: Offset(rect.left + cell * .18, rect.top + cell * .18),
+              width: cell * .19,
+              height: cell * .19,
+            ),
+            Paint()..color = const Color(0xff79cbb5),
+          );
+        }
+        for (var i = 0; i < figure.combat.tokens; i++) {
+          canvas.drawCircle(
+            Offset(
+              rect.left + cell * (.38 + i * .24),
+              rect.bottom - cell * .12,
+            ),
+            cell * .085,
+            Paint()..color = const Color(0xffffce55),
+          );
+        }
         if (figure.abilities.isNotEmpty) {
           _text(
             canvas,

@@ -223,9 +223,11 @@ void main() {
       await press(t, 'picker-cancel');
       expect(find.text('Mejoras · 2'), findsOneWidget);
       await press(t, 'open-pac');
+      await press(t, 'pac-speed');
       await press(t, 'pac-runningShot');
       await press(t, 'picker-accept');
       await press(t, 'open-pac');
+      await press(t, 'pac-speed');
       await press(t, 'pac-charge');
       await press(t, 'picker-cancel');
       expect(find.text('Velocidad · Running Shot'), findsOneWidget);
@@ -244,6 +246,7 @@ void main() {
       await openFigure(t);
       expect(find.text('Velocidad · Running Shot'), findsOneWidget);
       await press(t, 'open-pac');
+      await press(t, 'pac-speed');
       await press(t, 'pac-none');
       await press(t, 'picker-accept');
       await press(t, 'save-character');

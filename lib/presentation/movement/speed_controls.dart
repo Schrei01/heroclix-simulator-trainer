@@ -1,7 +1,8 @@
 part of 'movement_controls.dart';
 
 class _PowerBar extends StatelessWidget {
-  const _PowerBar(this.c);
+  const _PowerBar(this.c, this.toolbar);
+  final BuildContext toolbar;
   final EditorController c;
 
   @override
@@ -11,7 +12,7 @@ class _PowerBar extends StatelessWidget {
     final p = f.speedPower;
     final minimum = MovementAnalysis.rules.breakMinimum(world, f);
     final controlled = action.controlTeam != null;
-    final flow = _SpeedFlow(context, c);
+    final flow = _SpeedFlow(toolbar, c);
     final en = flow.en;
     final failed = minimum != null && (action.breakRoll ?? 6) < minimum;
     final canAttack =
@@ -22,7 +23,12 @@ class _PowerBar extends StatelessWidget {
                 minimum != null &&
                 action.breakRoll == null &&
                 !action.specialEffects));
-    if (p == null && minimum == null && !controlled) {
+    if (p == null &&
+        minimum == null &&
+        !controlled &&
+        f.attackPower == null &&
+        f.combat.tokens == 0 &&
+        !Attacks.smokePenalty(world, f)) {
       return const SizedBox.shrink();
     }
     return SingleChildScrollView(
@@ -52,6 +58,20 @@ class _PowerBar extends StatelessWidget {
                     ? (en ? 'Failed · End' : 'Falló · Terminar')
                     : '${en ? "Break away" : "Separación"} $minimum+ · ${action.breakRoll ?? "1d6"}',
               ),
+            ),
+          if (Attacks.smokePenalty(world, f)) Text(en ? 'Smoke −1' : 'Humo −1'),
+          if (f.combat.tokens > 0)
+            TextButton(
+              onPressed: () => flow.tokens(f),
+              child: Text('◉ ${f.combat.tokens}'),
+            ),
+          if (f.attackPower != null && !controlled && !action.afterAttack)
+            FilledButton.tonal(
+              key: const ValueKey('pac-attack-action'),
+              onPressed: failed || m.route.length > 1 || action.specialEffects
+                  ? null
+                  : () => flow.attackMenu(c.value.characters.byId(f.id)!),
+              child: Text(f.attackPower!.details.$1),
             ),
           if (controlled) Text('Mind Control · ${action.controlTeam} · ½'),
           if (!controlled && p != null)
@@ -134,6 +154,7 @@ class _SpeedFlow {
     ),
   );
 
+  AttackMode? chosenMode;
   Future<Character?> target(
     Character f,
     AttackMode mode,
@@ -155,6 +176,7 @@ class _SpeedFlow {
               _ => "↗",
             }}',
     });
+    if (index != null) chosenMode = candidates[index].$2;
     return index == null ? null : candidates[index].$1;
   }
 
@@ -188,6 +210,9 @@ class _SpeedFlow {
   Future<bool> attack(Character f, AttackMode mode, String title) async {
     final t = await target(f, mode, title);
     if (t == null || !context.mounted) return false;
+    if (f.attackPower != null || Attacks.smokePenalty(world, f)) {
+      return resolveAttack(f, t, chosenMode!);
+    }
     final answer = await choose<int>(
       '${t.label} · ${en ? "Resolve attack on the table" : "Resuelve el ataque en mesa"}',
       {
@@ -222,6 +247,24 @@ class _SpeedFlow {
     final title = action.controlTeam != null
         ? 'Mind Control'
         : f.speedPower!.details.$1;
+    final canUseAction =
+        action.controlTeam == null &&
+        (mode == AttackMode.close &&
+                Attacks.closeActions.contains(f.attackPower) ||
+            mode == AttackMode.ranged &&
+                Attacks.rangeActions.contains(f.attackPower));
+    if (canUseAction) {
+      final use = await choose<bool>(title, {
+        true: f.attackPower!.details.$1,
+        false: mode == AttackMode.close ? 'CLOSE' : 'RANGE',
+      });
+      if (!context.mounted || use == null) return;
+      if (use) {
+        await area(f);
+        if (context.mounted) c.updateMovement((m) => m.clear());
+        return;
+      }
+    }
     final done = await attack(f, mode, title);
     if (!context.mounted || !done) return;
     if (beforeMove) {

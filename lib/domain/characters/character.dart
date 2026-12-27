@@ -65,6 +65,24 @@ enum SpeedPower {
   runningShot,
 }
 
+enum AttackPower {
+  bladesClawsFangs,
+  energyExplosion,
+  pulseWave,
+  quake,
+  superStrength,
+  incapacitate,
+  psychicBlast,
+  smokeCloud,
+  precisionStrike,
+  poison,
+  stealEnergy,
+  telekinesis,
+}
+
+typedef CombatState = ({int tokens, bool moved, bool holding});
+const freshCombat = (tokens: 0, moved: false, holding: false);
+
 /// Valores impresos. Los modificadores de una acción nunca se guardan aquí.
 final class CharacterDraft {
   factory CharacterDraft({
@@ -73,6 +91,8 @@ final class CharacterDraft {
     required CellCoordinate position,
     Footprint footprint = Footprint.single,
     SpeedPower? speedPower,
+    AttackPower? attackPower,
+    CombatState combat = freshCombat,
     int speed = 6,
     int range = 4,
     Iterable<VisionAbility> abilities = const [],
@@ -97,6 +117,8 @@ final class CharacterDraft {
       size,
       Set.unmodifiable(movementAbilities),
       speedPower,
+      attackPower,
+      combat,
     );
   }
   const CharacterDraft._(
@@ -110,12 +132,35 @@ final class CharacterDraft {
     this.size,
     this.movementAbilities,
     this.speedPower,
+    this.attackPower,
+    this.combat,
   );
   final String name;
   final String teamId;
   final CellCoordinate position;
   final Footprint footprint;
   final SpeedPower? speedPower;
+  final AttackPower? attackPower;
+  final CombatState combat;
+  CharacterDraft status({int? tokens, bool? moved, bool? holding}) =>
+      CharacterDraft._(
+        name,
+        teamId,
+        position,
+        footprint,
+        speed,
+        range,
+        abilities,
+        size,
+        movementAbilities,
+        speedPower,
+        attackPower,
+        (
+          tokens: tokens ?? combat.tokens,
+          moved: moved ?? combat.moved,
+          holding: holding ?? combat.holding,
+        ),
+      );
   final int speed;
   final int range;
   final Set<VisionAbility> abilities;
@@ -127,6 +172,8 @@ final class CharacterDraft {
     position: position,
     footprint: footprint,
     speedPower: speedPower,
+    attackPower: attackPower,
+    combat: combat,
     speed: speed,
     range: range,
     abilities: abilities,
@@ -139,6 +186,8 @@ final class CharacterDraft {
     position: position,
     footprint: footprint,
     speedPower: speedPower,
+    attackPower: attackPower,
+    combat: combat,
     speed: speed,
     range: range,
     abilities: abilities,
@@ -161,6 +210,8 @@ final class Character {
   CellCoordinate get position => data.position;
   Footprint get footprint => data.footprint;
   SpeedPower? get speedPower => data.speedPower;
+  AttackPower? get attackPower => data.attackPower;
+  CombatState get combat => data.combat;
   int get speed => data.speed;
   int get range => data.range;
   Set<VisionAbility> get abilities => data.abilities;
@@ -181,6 +232,8 @@ final class Character {
       footprint: footprint,
       size: size,
       speedPower: speedPower,
+      attackPower: attackPower,
+      combat: combat,
       speed: speed ?? this.speed,
       range: range ?? this.range,
       movementAbilities: movement ?? movementAbilities,

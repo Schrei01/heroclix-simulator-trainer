@@ -29,27 +29,43 @@ final class CellTerrain {
   int get hashCode => Object.hash(type, elevation);
 }
 
+/// Null owner denotes a movable hindering marker. Smoke belongs to a team.
+typedef PacMarker = ({CellCoordinate cell, String? owner});
+
 final class TerrainLayer {
   const TerrainLayer.empty({this.environment = MapEnvironment.outdoor})
     : cells = const {},
       transitions = const {},
       indoorCells = const {},
-      debrisCells = const {};
+      debrisCells = const {},
+      markers = const {};
   TerrainLayer._(
     Map<CellCoordinate, CellTerrain> values, [
     Iterable<EdgeWall> steps = const [],
     this.environment = MapEnvironment.outdoor,
     Iterable<CellCoordinate> inside = const [],
     Iterable<CellCoordinate> debris = const [],
+    Iterable<PacMarker> effects = const [],
   ]) : cells = Map.unmodifiable(values),
        transitions = Set.unmodifiable(steps),
        indoorCells = Set.unmodifiable(inside),
-       debrisCells = Set.unmodifiable(debris);
+       debrisCells = Set.unmodifiable(debris),
+       markers = Set.unmodifiable(effects);
   final Map<CellCoordinate, CellTerrain> cells;
   final Set<EdgeWall> transitions;
   final MapEnvironment environment;
   final Set<CellCoordinate> indoorCells;
   final Set<CellCoordinate> debrisCells;
+  final Set<PacMarker> markers;
+  bool marked(CellCoordinate cell) => markers.any((m) => m.cell == cell);
+  TerrainLayer withMarkers(Iterable<PacMarker> effects) => TerrainLayer._(
+    cells,
+    transitions,
+    environment,
+    indoorCells,
+    debrisCells,
+    effects,
+  );
   bool isIndoor(CellCoordinate cell) =>
       environment == MapEnvironment.indoor || indoorCells.contains(cell);
   TerrainLayer _with(
@@ -63,11 +79,19 @@ final class TerrainLayer {
     environment,
     inside ?? indoorCells,
     debris ?? debrisCells,
+    markers,
   );
   TerrainLayer setEnvironment(MapEnvironment next) =>
       next == environment && indoorCells.isEmpty
       ? this
-      : TerrainLayer._(cells, transitions, next, const [], debrisCells);
+      : TerrainLayer._(
+          cells,
+          transitions,
+          next,
+          const [],
+          debrisCells,
+          markers,
+        );
   TerrainLayer paintIndoor(
     Iterable<CellCoordinate> targets,
     BoardDimensions dimensions, {
@@ -92,7 +116,8 @@ final class TerrainLayer {
   }
 
   CellTerrain baseAt(CellCoordinate cell) => cells[cell] ?? CellTerrain.clear;
-  CellTerrain at(CellCoordinate cell) => debrisCells.contains(cell)
+  CellTerrain at(CellCoordinate cell) =>
+      debrisCells.contains(cell) || marked(cell)
       ? CellTerrain(
           type: TerrainType.hindering,
           elevation: baseAt(cell).elevation,
@@ -141,6 +166,7 @@ final class TerrainLayer {
       transitions.isEmpty &&
       indoorCells.isEmpty &&
       debrisCells.isEmpty &&
+      markers.isEmpty &&
       environment == MapEnvironment.outdoor;
   TerrainLayer paint(
     Iterable<CellCoordinate> targets,
@@ -162,7 +188,12 @@ final class TerrainLayer {
         values[cell] = value;
       }
     }
-    return _with(values, transitions, indoorCells, debris);
+    return _with(
+      values,
+      transitions,
+      indoorCells,
+      debris,
+    ).withMarkers(markers.where((m) => !targets.contains(m.cell)));
   }
 
   TerrainLayer put(
@@ -280,6 +311,6 @@ final class TerrainLayer {
       ),
       indoorCells.difference(cleared),
       debrisCells.difference(cleared),
-    );
+    ).withMarkers(markers.where((m) => !cleared.contains(m.cell)));
   }
 }

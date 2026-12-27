@@ -96,6 +96,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
   late FigureSize _size;
   late Set<MovementAbility> _movementAbilities;
   SpeedPower? _power;
+  AttackPower? _attack;
   bool _duplicate = false;
   String? _error;
   @override
@@ -114,6 +115,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
     _size = figure?.size ?? FigureSize.normal;
     _movementAbilities = {...?figure?.movementAbilities};
     _power = figure?.speedPower;
+    _attack = figure?.attackPower;
   }
 
   @override
@@ -137,6 +139,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
     final movement = {..._movementAbilities};
     final targeting = {..._abilities};
     var power = _power;
+    var attack = _attack;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => StatefulBuilder(
@@ -147,7 +150,9 @@ class _CharacterDialogState extends State<CharacterDialog> {
             }
           });
           final content = pac
-              ? SpeedPowerPicker(
+              ? PacPicker(
+                  attack: attack,
+                  onAttack: (p) => update(() => attack = p),
                   selected: power,
                   onChange: (p) => update(() => power = p),
                 )
@@ -206,6 +211,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
     setState(() {
       if (pac) {
         _power = power;
+        _attack = attack;
       } else {
         _movementAbilities = movement;
         _abilities = targeting;
@@ -221,6 +227,10 @@ class _CharacterDialogState extends State<CharacterDialog> {
       position: CellCoordinate.parse(_position.text),
       footprint: _footprint,
       speedPower: _power,
+      attackPower: _attack,
+      combat: _duplicate
+          ? freshCombat
+          : widget.character?.combat ?? freshCombat,
       speed: int.parse(_speed.text.trim()),
       range: int.parse(_range.text.trim()),
       abilities: _abilities,
@@ -318,6 +328,11 @@ class _CharacterDialogState extends State<CharacterDialog> {
                 Text(
                   '${tr("Velocidad", "Speed")} · ${_power!.details.$1}',
                   key: const ValueKey('selected-speed-power'),
+                ),
+              if (_attack != null)
+                Text(
+                  '${tr("Ataque", "Attack")} · ${_attack!.details.$1}',
+                  key: const ValueKey('selected-attack-power'),
                 ),
               const SizedBox(height: 12),
               TextFormField(
