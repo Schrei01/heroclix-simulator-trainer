@@ -10,8 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heroclix_simulator_trainer/app.dart';
-import 'package:heroclix_simulator_trainer/domain/app_info.dart';
-import 'package:heroclix_simulator_trainer/domain/beta_expiration.dart';
 import 'package:heroclix_simulator_trainer/domain/board/board_dimensions.dart';
 import 'package:heroclix_simulator_trainer/domain/board/board_viewport.dart';
 import 'package:heroclix_simulator_trainer/domain/board/cell_coordinate.dart';
@@ -101,8 +99,6 @@ void main() {
     ('water_landscape', const Size(1000, 700), null),
     ('water_compact', const Size(320, 568), null),
     ('water_preview', const Size(400, 900), null),
-    ('beta_expired', const Size(400, 900), null),
-    ('beta_expired_landscape', const Size(800, 360), null),
     ('brush_hint_portrait', const Size(400, 900), null),
     ('brush_hint_landscape', const Size(1000, 700), null),
     ('brush_hint_compact', const Size(320, 320), null),
@@ -471,24 +467,13 @@ void main() {
         RepaintBoundary(
           key: key,
           child: HeroClixApp(
-            clock: name.startsWith('beta_expired')
-                ? () => BetaExpiration.deadline
-                : testClock,
+            clock: testClock,
             controller: persistent,
             trainingController: training,
           ),
         ),
       );
       await tester.pumpAndSettle();
-      if (name.startsWith('beta_expired')) {
-        await tester.runAsync(
-          () => precacheImage(
-            const AssetImage(AppInfo.iconAsset),
-            key.currentContext!,
-          ),
-        );
-        await tester.pumpAndSettle();
-      }
       TestGesture? brushGesture;
       if (name.startsWith('destruction_')) {
         persistent.loadScenario(

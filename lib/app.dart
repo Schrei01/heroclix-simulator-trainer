@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'presentation/home/home_screen.dart';
-import 'presentation/beta/beta_access_gate.dart';
 import 'domain/app_info.dart';
-import 'domain/beta_expiration.dart';
 import 'presentation/editor/editor_controller.dart';
 import 'presentation/theme/app_theme.dart';
 import 'presentation/training/training_controller.dart';
@@ -83,14 +81,10 @@ class _HeroClixAppState extends State<HeroClixApp> with WidgetsBindingObserver {
         ...GlobalMaterialLocalizations.delegates,
       ],
       theme: AppTheme.dark,
-      builder: (context, child) {
-        final content = TrainingScope(
-          controller: _trainingController,
-          child: child ?? const SizedBox.shrink(),
-        );
-        if (BetaExpiration.playStore) return content;
-        return BetaAccessGate(clock: widget.clock, child: content);
-      },
+      builder: (context, child) => TrainingScope(
+        controller: _trainingController,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: HomeScreen(
         editorController: _editorController,
         trainingController: _trainingController,

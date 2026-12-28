@@ -91,13 +91,8 @@ azul con ondas y letra A. Conserva alturas, admite figuras y se guarda en biblio
 JSON y PNG. La paleta reúne seis pinceles. Según §16.6 de la edición implementada,
 agua se considera despejado para visión/movimiento salvo efectos específicos.
 
-Esta beta rc.27 vence el **30 de diciembre de 2026 a las 00:00, hora de Colombia**
-(2026-12-30T05:00:00Z). Desde ese instante muestra «Versión de prueba finalizada»
-y bloquea todas las pantallas, también al reanudar o si permanece abierta. Acerca de
-muestra la fecha. No elimina biblioteca ni progreso. Usa el reloj del dispositivo:
-no es una licencia validada por servidor y puede eludirse al alterar el reloj.
-La futura edición de Play debe retirar expresamente este corte. Instalar una beta
-anterior sin caducidad también queda fuera de este control local.
+Desde rc.34 la aplicación funciona sin fecha de vencimiento. Quienes tengan una
+beta anterior con límite de tiempo deben actualizarla para retirar el bloqueo.
 
 ```powershell
 git clone https://github.com/Schrei01/heroclix-simulator-trainer.git
