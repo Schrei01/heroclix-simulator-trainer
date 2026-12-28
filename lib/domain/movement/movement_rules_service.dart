@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../board/cell_coordinate.dart';
 import '../characters/character.dart';
 import '../characters/movement_ability.dart';
-import '../characters/vision_ability.dart';
+
 import '../rules/line_of_sight.dart';
 import '../terrain/edge_wall.dart';
 import '../terrain/terrain.dart';
@@ -41,7 +41,8 @@ final class MovementRulesService {
       targeting: suppressed ? const [] : f.abilities,
       movement: {
         if (!suppressed) ...f.movementAbilities,
-        if (f.speedPower == SpeedPower.leapClimb) ...[
+        if (!suppressed &&
+            (f.data.mixedLevels || f.speedPower == SpeedPower.leapClimb)) ...[
           MovementAbility.elevated,
           MovementAbility.outdoorBlocking,
           MovementAbility.moveThrough,
@@ -66,8 +67,15 @@ final class MovementRulesService {
   };
 
   int? breakMinimum(VisionSnapshot w, Character f) {
-    if (f.movementAbilities.contains(MovementAbility.characters)) return null;
-    final ids = neighbors(w, f);
+    if (f.vehicle || f.movementAbilities.contains(MovementAbility.characters)) {
+      return null;
+    }
+    final ids = neighbors(w, f)
+      ..removeAll(
+        w.characters
+            .where((o) => f.size.rank - o.size.rank >= 2)
+            .map((o) => o.id),
+      );
     if (ids.isEmpty) return null;
     if (f.speedPower == SpeedPower.plasticity) return 2;
     if (!const {
@@ -80,7 +88,11 @@ final class MovementRulesService {
         )) {
       return 6;
     }
-    return 4;
+    return w.characters
+            .where((o) => ids.contains(o.id))
+            .every((o) => o.size.rank < f.size.rank)
+        ? 3
+        : 4;
   }
 
   StepEvaluation? scope(
@@ -96,8 +108,14 @@ final class MovementRulesService {
         'SCOPE',
       );
     }
+    if (mover.needsPilot) {
+      return const StepEvaluation(
+        MovementStatus.invalid,
+        'El vehículo requiere piloto o piloto automático.',
+        '24.4',
+      );
+    }
     if (!mover.footprint.isSupported ||
-        world.characters.any((f) => f.size != FigureSize.normal) ||
         mover.movementAbilities.any((a) => !a.supported)) {
       return const StepEvaluation(
         MovementStatus.notEvaluated,
@@ -120,7 +138,7 @@ final class MovementRulesService {
         }
         levels.add(world.terrain.at(c).level);
       }
-      if (levels.length != 1) {
+      if (levels.length != 1 && !f.data.mixedLevels) {
         return const StepEvaluation(
           MovementStatus.notEvaluated,
           'Base en varios niveles sin perfil de vuelo o tamaño especial.',
@@ -436,7 +454,7 @@ final class MovementRulesService {
       }
       levels.add(w.terrain.at(c).level);
     }
-    if (levels.length != 1) {
+    if (levels.length != 1 && !f.data.mixedLevels) {
       return const StepEvaluation(
         MovementStatus.invalid,
         'La base normal no puede terminar en niveles diferentes.',
@@ -557,7 +575,16 @@ final class MovementRulesService {
       );
     } else if (escaped.isNotEmpty) {
       events.add(
-        MovementEvent(0, f.position, '27.5e', 'Separación automática.'),
+        MovementEvent(
+          0,
+          f.position,
+          f.vehicle
+              ? '24.4'
+              : f.movementAbilities.contains(MovementAbility.characters)
+              ? '27.5e'
+              : '21.2b',
+          'Separación automática.',
+        ),
       );
     }
     for (var i = 1; i < route.length; i++) {

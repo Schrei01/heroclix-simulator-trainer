@@ -1,3 +1,4 @@
+import 'distance_service.dart';
 import '../movement/movement_rules_service.dart';
 import '../board/cell_coordinate.dart';
 import '../characters/character.dart';
@@ -19,6 +20,7 @@ final class LineOfSightService implements VisionEvaluator {
   ) {
     final observations = <VisionObservation>[];
     GeometricTrace? trace;
+    var swimRestricted = false;
     VisionEvaluation result(VisionStatus status) => VisionEvaluation(
       status: status,
       context: context,
@@ -26,6 +28,7 @@ final class LineOfSightService implements VisionEvaluator {
       destination: destination,
       trace: trace,
       observations: observations,
+      swimRestricted: swimRestricted,
     );
     void unsupported(
       String description,
@@ -147,15 +150,6 @@ final class LineOfSightService implements VisionEvaluator {
     for (final a in abilities.where((a) => !a.supported)) {
       unsupported('Capacidad sin soporte: ${a.label}.', abilityRule(a));
     }
-    for (final f in [source, target].whereType<Character>()) {
-      if (f.size != FigureSize.normal) {
-        unsupported(
-          'El tamaño ${f.size.label} de ${f.label} requiere excepciones no implementadas.',
-          VisionRule.size,
-          figures: [f.id],
-        );
-      }
-    }
     if (context.laboratoryAbilities != null) {
       observations.add(
         VisionObservation(
@@ -214,8 +208,7 @@ final class LineOfSightService implements VisionEvaluator {
           cells: identities[id]!.occupiedCells,
         );
       }
-      if (figure.size != FigureSize.giant &&
-          figure.size != FigureSize.colossal &&
+      if (!figure.data.mixedLevels &&
           figure.occupiedCells
                   .map((c) => snapshot.terrain.at(c).level)
                   .toSet()
@@ -244,6 +237,38 @@ final class LineOfSightService implements VisionEvaluator {
       return result(VisionStatus.notEvaluated);
     }
     final sourceFigure = source!;
+    swimRestricted =
+        target != null &&
+        snapshot.protectedBySwim(sourceFigure, target) &&
+        (const DistanceService()
+                    .measure(snapshot.dimensions, origin.cell, destination.cell)
+                    .squares ??
+                0) >
+            4;
+    if (swimRestricted) {
+      observations.add(
+        VisionObservation(
+          effect: VisionEffect.none,
+          contributes: false,
+          description: 'Delfín en agua (§27.7r): el rival está a más de 4 casillas. No puede elegir esta figura como objetivo.',
+          rules: [VisionRule.water],
+        ),
+      );
+    }
+    final great = sourceFigure.size.great || target?.size.great == true;
+    final rank = (target?.size.rank ?? 0) > sourceFigure.size.rank
+        ? target!.size.rank
+        : sourceFigure.size.rank;
+    if (great) {
+      observations.add(
+        VisionObservation(
+          effect: VisionEffect.none,
+          contributes: false,
+          description: 'Gran tamaño (§27.7e): ignora elevación y bloqueado exterior. Solo obstaculiza la casilla del objetivo.',
+          rules: [VisionRule.size],
+        ),
+      );
+    }
     final sourceLevel = snapshot.terrain.at(origin.cell).level;
     final targetLevel = snapshot.terrain.at(destination.cell).level;
     final different = sourceLevel != targetLevel;
@@ -272,7 +297,11 @@ final class LineOfSightService implements VisionEvaluator {
         final applicable = different
             ? bottom <= low && top >= low
             : top >= sourceLevel;
-        if (applicable && !ignores(VisionAbility.blocking)) {
+        final outdoor =
+            great &&
+            !snapshot.terrain.isIndoor(edge.firstCell) &&
+            !snapshot.terrain.isIndoor(edge.secondCell);
+        if (applicable && !outdoor && !ignores(VisionAbility.blocking)) {
           active.add(edge);
         } else {
           observations.add(
@@ -280,10 +309,17 @@ final class LineOfSightService implements VisionEvaluator {
               effect: VisionEffect.none,
               contributes: false,
               description:
-                  'Muro ${edge.id}: ${applicable ? 'se ignora por IT Bloqueado' : 'fuera del nivel relevante'}; ocupa niveles $bottom a $top.',
+                  'Muro ${edge.id}: ${outdoor
+                      ? 'se ignora por gran tamaño'
+                      : applicable
+                      ? 'se ignora por IT Bloqueado'
+                      : 'fuera del nivel relevante'}; ocupa niveles $bottom a $top.',
               rules: [
                 VisionRule.wallElevation,
-                if (applicable) VisionRule.improvedBlocking,
+                if (outdoor)
+                  VisionRule.size
+                else if (applicable)
+                  VisionRule.improvedBlocking,
               ],
               edges: [edge],
             ),
@@ -305,25 +341,33 @@ final class LineOfSightService implements VisionEvaluator {
       final endpointFigure =
           figure != null &&
           (figure.id == sourceFigure.id || figure.id == target?.id);
-      final figureRelevant = different
-          ? figure?.size == FigureSize.giant ||
-                figure?.size == FigureSize.colossal
-          : level >= sourceLevel && figure?.size != FigureSize.tiny;
+      final figureRelevant =
+          figure != null &&
+          figure.size.rank >= rank &&
+          (different ? figure.size.great : level >= sourceLevel);
       final rawFigure = figure != null && !endpointFigure && figureRelevant;
       final blocksFigure = rawFigure && !ignores(VisionAbility.characters);
       final rawHinder =
           terrain.type == TerrainType.hindering &&
           !atSource &&
-          (different ? atTarget : level >= sourceLevel);
+          (great
+              ? atTarget && target != null
+              : different
+              ? atTarget
+              : level >= sourceLevel);
       final hinder = rawHinder && !ignores(VisionAbility.hindering);
       final rawBlocking =
           terrain.type == TerrainType.blocking &&
           (different ? level == low : level >= sourceLevel);
-      final terrainBlocks = rawBlocking && !ignores(VisionAbility.blocking);
+      final terrainBlocks =
+          rawBlocking &&
+          (!great || snapshot.terrain.isIndoor(cell)) &&
+          !ignores(VisionAbility.blocking);
       final rawElevation = different
           ? !atSource && !atTarget && level > low
           : level > sourceLevel;
-      final elevationBlocks = rawElevation && !ignores(VisionAbility.elevated);
+      final elevationBlocks =
+          rawElevation && !great && !ignores(VisionAbility.elevated);
       final block = terrainBlocks || blocksFigure || elevationBlocks;
       final effect = block
           ? VisionEffect.blocking
@@ -336,10 +380,14 @@ final class LineOfSightService implements VisionEvaluator {
           'Indoor: el límite amarillo no es un muro',
         if (elevationBlocks) 'terreno elevado bloquea',
         if (rawElevation && !elevationBlocks)
-          'elevación ignorada por IT Elevación',
+          great
+              ? 'elevación ignorada por gran tamaño'
+              : 'elevación ignorada por IT Elevación',
         if (terrainBlocks) 'terreno bloqueado',
         if (rawBlocking && !terrainBlocks)
-          'bloqueado ignorado por IT Bloqueado',
+          great && !snapshot.terrain.isIndoor(cell)
+              ? 'bloqueado exterior ignorado por gran tamaño'
+              : 'bloqueado ignorado por IT Bloqueado',
         if (rawHinder && !hinder) 'obstaculizado ignorado por IT Obstaculizado',
         if (hinder) 'terreno obstaculizado',
         if (snapshot.terrain.debrisCells.contains(cell))
@@ -364,8 +412,12 @@ final class LineOfSightService implements VisionEvaluator {
           VisionRule.center,
           if (snapshot.terrain.isIndoor(cell)) VisionRule.environment,
           VisionRule.elevation,
-          if (rawElevation && !elevationBlocks) VisionRule.improvedElevated,
-          if (rawBlocking && !terrainBlocks) VisionRule.improvedBlocking,
+          if (rawElevation && !elevationBlocks && !great)
+            VisionRule.improvedElevated,
+          if (rawBlocking &&
+              !terrainBlocks &&
+              (!great || snapshot.terrain.isIndoor(cell)))
+            VisionRule.improvedBlocking,
           if (rawHinder && !hinder) VisionRule.improvedHindering,
           if (rawFigure && !blocksFigure) VisionRule.improvedCharacters,
           if (terrain.type == TerrainType.hindering) VisionRule.hindering,

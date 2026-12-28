@@ -119,18 +119,17 @@ Map<String, void Function()> movementCases() => {
       'El buscador usa la misma referencia para la parada de la base.',
     );
   },
-  'M25 SCOPE tamaños especiales, bases desconocidas y ocupación incompatible':
-      () {
-        ms(
-          me(mw(extras: [vf(2, 'D4', size: FigureSize.giant)]), 'A1 B1'),
-          MovementStatus.notEvaluated,
-        );
-        ms(
-          me(mw(base: Footprint.rectangle(width: 3, height: 3)), 'A1 B1'),
-          MovementStatus.notEvaluated,
-        );
-        ms(me(mw(extras: [vf(2, 'A1')]), 'A1 B1'), MovementStatus.notEvaluated);
-      },
+  'M25 tamaños admitidos, bases desconocidas y ocupación incompatible': () {
+    ms(
+      me(mw(extras: [vf(2, 'D4', size: FigureSize.giant)]), 'A1 B1'),
+      MovementStatus.valid,
+    );
+    ms(
+      me(mw(base: Footprint.rectangle(width: 3, height: 3)), 'A1 B1'),
+      MovementStatus.notEvaluated,
+    );
+    ms(me(mw(extras: [vf(2, 'A1')]), 'A1 B1'), MovementStatus.notEvaluated);
+  },
   'M26 §24.2d formatos reconocidos: traslación libre sin giro': () {
     for (final base in Footprint.supported) {
       ms(

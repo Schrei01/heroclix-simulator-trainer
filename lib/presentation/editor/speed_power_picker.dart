@@ -237,12 +237,34 @@ extension DefenseDisplay on DefensePower {
   };
 }
 
+extension DamageDisplay on DamagePower {
+  PowerInfo get details {
+    const names = [
+      'Ranged Combat Expert',
+      'Battle Fury',
+      'Support',
+      'Exploit Weakness',
+      'Enhancement',
+      'Probability Control',
+      'Shape Change',
+      'Close Combat Expert',
+      'Empower',
+      'Perplex',
+      'Outwit',
+      'Leadership',
+    ];
+    return (names[index], DefensePower.values[index].details.$2, '', '');
+  }
+}
+
 class PacPicker extends StatefulWidget {
   const PacPicker({
     super.key,
     required this.selected,
     required this.attack,
     required this.defense,
+    required this.damage,
+    required this.onDamage,
     required this.onDefense,
     required this.stats,
     required this.onStats,
@@ -252,6 +274,8 @@ class PacPicker extends StatefulWidget {
   final SpeedPower? selected;
   final AttackPower? attack;
   final DefensePower? defense;
+  final DamagePower? damage;
+  final ValueChanged<DamagePower?> onDamage;
   final ValueChanged<DefensePower?> onDefense;
   final DefenseStats stats;
   final ValueChanged<DefenseStats> onStats;
@@ -321,7 +345,7 @@ class _PacPickerState extends State<PacPicker> {
                 title: Text(
                   p == null ? (en ? 'No power' : 'Sin poder') : info(p).$1,
                 ),
-                subtitle: p != null && p == selected
+                subtitle: p != null && p == selected && id != 'damage'
                     ? Text(en ? info(p).$4 : info(p).$3)
                     : null,
                 trailing: p == selected ? const Icon(Icons.check) : null,
@@ -364,6 +388,7 @@ class _PacPickerState extends State<PacPicker> {
           (p) => p.details,
           widget.onDefense,
         ),
+        const Divider(height: 1),
         if (open == 'defense')
           ExpansionTile(
             title: Text(
@@ -409,6 +434,21 @@ class _PacPickerState extends State<PacPicker> {
                 )),
               ),
             ],
+          ),
+        section<DamagePower>(
+          'damage',
+          en ? 'Damage' : 'Daño',
+          Icons.flash_on,
+          DamagePower.values,
+          widget.damage,
+          (p) => p.details,
+          widget.onDamage,
+        ),
+        if (open == 'damage')
+          Text(
+            en
+                ? 'Reference only. No automatic effects.'
+                : 'Solo referencia. Sin efectos automáticos.',
           ),
       ],
     );

@@ -19,6 +19,13 @@ enum FigureSize {
   giant,
   colossal;
 
+  int get rank => switch (this) {
+    tiny => 0,
+    normal => 1,
+    giant => 2,
+    colossal => 3,
+  };
+  bool get great => rank >= 2;
   String get label => switch (this) {
     normal => 'Normal',
     tiny => 'Pequeño',

@@ -108,6 +108,10 @@ final class VisionSnapshot {
   final List<Character> characters;
   final TerrainLayer terrain;
   final WallLayer walls;
+  bool protectedBySwim(Character source, Character target) =>
+      target.speedSymbol == SpeedSymbol.dolphin &&
+      source.teamId != target.teamId &&
+      target.occupiedCells.any((c) => terrain.at(c).type == TerrainType.water);
 }
 
 final class VisionEndpoint {
@@ -150,12 +154,14 @@ final class VisionEvaluation {
     required this.destination,
     required Iterable<VisionObservation> observations,
     this.trace,
+    this.swimRestricted = false,
     Iterable<VisionReference> references = const [],
   }) : observations = List.unmodifiable(observations),
        references = List.unmodifiable(references);
   final VisionStatus status;
   final VisionContext context;
   final VisionEndpoint? origin, destination;
+  final bool swimRestricted;
   final GeometricTrace? trace;
   final List<VisionObservation> observations;
   final List<VisionReference> references;
@@ -168,6 +174,7 @@ final class VisionEvaluation {
         trace: trace,
         observations: observations,
         references: values,
+        swimRestricted: swimRestricted,
       );
   bool? get canSee => switch (status) {
     VisionStatus.clear || VisionStatus.hindered => true,

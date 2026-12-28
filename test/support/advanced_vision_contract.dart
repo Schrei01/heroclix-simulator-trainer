@@ -219,7 +219,7 @@ Map<String, void Function()> advancedCases() => {
       'ficha intacta',
     );
   },
-  'I06 SCOPE capacidades y tamaños de extremo sin soporte': () {
+  'I06 SCOPE capacidades sin soporte y tamaños admitidos': () {
     status(
       ve(capable(vs(), [VisionAbility.other], id: 'figure-2')),
       VisionStatus.notEvaluated,
@@ -231,7 +231,7 @@ Map<String, void Function()> advancedCases() => {
     }
     for (final size in FigureSize.values.where((s) => s != FigureSize.normal)) {
       final world = vs(source: false, extras: [vf(1, 'A1', size: size)]);
-      status(ve(world), VisionStatus.notEvaluated);
+      status(ve(world), VisionStatus.clear);
     }
   },
   'B01 §24.2/24.2e formatos y rotaciones reconocidos': () {

@@ -1,6 +1,5 @@
 import '../board/cell_coordinate.dart';
 import '../characters/character.dart';
-import '../characters/vision_ability.dart';
 import '../movement/movement.dart';
 import '../movement/movement_rules_service.dart';
 import '../movement/route_planner.dart';
@@ -46,6 +45,9 @@ final class TacticalAnalysisService {
           speedPower: d.speedPower,
           attackPower: d.attackPower,
           defensePower: d.defensePower,
+          damagePower: d.damagePower,
+          speedSymbol: d.speedSymbol,
+          vehicleMode: d.vehicleMode,
           stats: d.stats,
           combat: d.combat,
           speed: d.speed,
@@ -177,7 +179,6 @@ final class TacticalAnalysisService {
     }
     if (context.unknownEffects ||
         context.rulesVersion != VisionContext.supportedVersion ||
-        source.size != FigureSize.normal ||
         !source.footprint.isSupported ||
         source.abilities.any((a) => !a.supported)) {
       limits.add(

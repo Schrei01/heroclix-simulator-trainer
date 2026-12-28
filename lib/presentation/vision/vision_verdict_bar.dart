@@ -15,7 +15,11 @@ class VisionVerdictBar extends StatelessWidget {
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 24;
     final label = visionLabel(result.status),
         color = visionColor(result.status);
-    final endpoints = result.origin != null && result.destination != null
+    final endpoints = result.swimRestricted && result.canSee == true
+        ? (Localizations.localeOf(context).languageCode == 'en'
+              ? ' · Swim · max 4'
+              : ' · Delfín · máx. 4')
+        : result.origin != null && result.destination != null
         ? ' · ${result.origin!.cell.label} a ${result.destination!.cell.label}'
         : '';
     final description =

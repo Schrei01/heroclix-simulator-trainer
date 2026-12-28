@@ -9,9 +9,23 @@ class _PowerBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = c.movement, action = m.context, world = m.snapshot(c.value);
     final f = MovementAnalysis.rules.figure(world, m.sourceId!, action)!;
+    if (f.needsPilot) {
+      return Text(
+        Localizations.localeOf(context).languageCode == 'en'
+            ? 'Choose a pilot or autopilot in combat symbols.'
+            : 'Elige piloto o piloto automático en símbolos de combate.',
+      );
+    }
     final p = f.speedPower;
-    final defenseActive = world.characters.any((a) => a.defensePower != null);
+    final defenseActive = world.characters.any(
+      (a) =>
+          a.defensePower != null ||
+          a.size.great ||
+          a.speedSymbol == SpeedSymbol.dolphin ||
+          a.size.rank == 0,
+    );
     final manage =
+        f.size.great ||
         f.defensePower != null ||
         world.terrain.barriers.containsValue(f.teamId) ||
         world.terrain.markers.any((m) => m.owner == f.teamId);
@@ -201,12 +215,14 @@ class _SpeedFlow {
     AttackMode mode,
     String title, {
     bool minimum = false,
+    bool mindControl = false,
   }) async {
     final candidates = SpeedActions.targets(
       c.movement.snapshot(c.value),
       f,
       mode,
       minimumFour: minimum,
+      mindControl: mindControl,
     ).toList();
     final index = await choose<int>(title, {
       for (final (i, (t, kind)) in candidates.indexed)
@@ -360,7 +376,13 @@ class _SpeedFlow {
       if (t != null && context.mounted) await knock(f, t);
       return;
     }
-    final t = await target(f, AttackMode.either, 'Mind Control', minimum: true);
+    final t = await target(
+      f,
+      AttackMode.either,
+      'Mind Control',
+      minimum: true,
+      mindControl: true,
+    );
     if (t == null || !context.mounted) return;
     final hit = await choose<bool>('${t.label} · Mind Control', {
       true: en

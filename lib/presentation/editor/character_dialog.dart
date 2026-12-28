@@ -9,6 +9,7 @@ import '../../domain/characters/team.dart';
 import 'editor_controller.dart';
 import 'improvement_matrix.dart';
 import 'speed_power_picker.dart';
+import 'symbol_picker.dart';
 
 String patternName(TeamPattern pattern) => switch (pattern) {
   TeamPattern.solid => 'Liso',
@@ -98,6 +99,9 @@ class _CharacterDialogState extends State<CharacterDialog> {
   SpeedPower? _power;
   AttackPower? _attack;
   DefensePower? _defense;
+  DamagePower? _damage;
+  late SpeedSymbol _symbol;
+  late VehicleMode _vehicle;
   DefenseStats _stats = unknownStats;
   bool _duplicate = false;
   String? _error;
@@ -119,6 +123,9 @@ class _CharacterDialogState extends State<CharacterDialog> {
     _power = figure?.speedPower;
     _attack = figure?.attackPower;
     _defense = figure?.defensePower;
+    _damage = figure?.damagePower;
+    _symbol = figure?.speedSymbol ?? SpeedSymbol.standard;
+    _vehicle = figure?.data.vehicleMode ?? VehicleMode.unpiloted;
     _stats = figure?.stats ?? unknownStats;
   }
 
@@ -145,6 +152,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
     var power = _power;
     var attack = _attack;
     var defense = _defense;
+    var damage = _damage;
     var stats = _stats;
     final accepted = await showDialog<bool>(
       context: context,
@@ -158,6 +166,8 @@ class _CharacterDialogState extends State<CharacterDialog> {
           final content = pac
               ? PacPicker(
                   defense: defense,
+                  damage: damage,
+                  onDamage: (p) => update(() => damage = p),
                   onDefense: (p) => update(() => defense = p),
                   stats: stats,
                   onStats: (v) => update(() => stats = v),
@@ -223,6 +233,7 @@ class _CharacterDialogState extends State<CharacterDialog> {
         _power = power;
         _attack = attack;
         _defense = defense;
+        _damage = damage;
         _stats = stats;
       } else {
         _movementAbilities = movement;
@@ -241,6 +252,9 @@ class _CharacterDialogState extends State<CharacterDialog> {
       speedPower: _power,
       attackPower: _attack,
       defensePower: _defense,
+      damagePower: _damage,
+      speedSymbol: _symbol,
+      vehicleMode: _vehicle,
       stats: _stats,
       combat: _duplicate
           ? freshCombat
@@ -336,8 +350,41 @@ class _CharacterDialogState extends State<CharacterDialog> {
                     ),
                     label: const Text('PAC'),
                   ),
+                  IconButton.outlined(
+                    key: const ValueKey('open-symbols'),
+                    tooltip: tr(
+                      'Símbolos de velocidad y daño',
+                      'Speed and damage symbols',
+                    ),
+                    icon: const FootIcon(),
+                    onPressed: () async {
+                      final result = await pickSymbols(
+                        context,
+                        _symbol,
+                        _vehicle,
+                        _size,
+                      );
+                      if (mounted && result != null) {
+                        setState(() {
+                          _symbol = result.$1;
+                          _vehicle = result.$2;
+                          _size = result.$3;
+                        });
+                      }
+                    },
+                  ),
                 ],
               ),
+              if (_symbol != SpeedSymbol.standard || _size != FigureSize.normal)
+                Text(
+                  '${symbolName(_symbol, en)} · ${sizeName(_size, en)}',
+                  key: const ValueKey('selected-symbols'),
+                ),
+              if (_damage != null)
+                Text(
+                  '${tr("Daño", "Damage")} · ${_damage!.details.$1}',
+                  key: const ValueKey('selected-damage-power'),
+                ),
               if (_power != null)
                 Text(
                   '${tr("Velocidad", "Speed")} · ${_power!.details.$1}',
@@ -495,28 +542,6 @@ class _CharacterDialogState extends State<CharacterDialog> {
                     ),
                   ),
                 ),
-              DropdownButtonFormField<FigureSize>(
-                key: const ValueKey('character-size'),
-                isExpanded: true,
-                initialValue: _size,
-                decoration: InputDecoration(labelText: tr('Tamaño', 'Size')),
-                items: [
-                  for (final s in FigureSize.values)
-                    DropdownMenuItem(
-                      value: s,
-                      child: Text(en ? s.name : s.label),
-                    ),
-                ],
-                onChanged: (s) => setState(() => _size = s!),
-              ),
-              if (_size != FigureSize.normal)
-                Text(
-                  tr(
-                    'Solo se evalúan figuras normales como origen o destino.',
-                    'Only normal-sized figures are evaluated as endpoints.',
-                  ),
-                ),
-              const SizedBox(height: 8),
               const Divider(height: 24),
               if (widget.character != null && !_duplicate)
                 Wrap(

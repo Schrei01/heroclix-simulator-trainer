@@ -41,7 +41,9 @@ abstract final class SpeedActions {
     Character source,
     AttackMode mode, {
     bool minimumFour = false,
+    bool mindControl = false,
   }) sync* {
+    if (source.needsPilot) return;
     final f = minimumFour
         ? source.forAction(range: math.max(4, source.range))
         : source;
@@ -49,13 +51,17 @@ abstract final class SpeedActions {
     final canShoot =
         adjacent.isEmpty ||
         (f.speedPower != SpeedPower.earthboundNeutralized &&
-            f.abilities.contains(VisionAbility.adjacent));
+            (f.size.great || f.abilities.contains(VisionAbility.adjacent)));
     for (final t in w.characters) {
       if (t.teamId == f.teamId || t.id == f.id) continue;
-      if (mode == AttackMode.push && t.footprint != Footprint.single) continue;
+      if (mindControl && t.vehicle) continue;
+      if (mode == AttackMode.push &&
+          (t.footprint != Footprint.single || t.size.rank > f.size.rank)) {
+        continue;
+      }
       if (mode != AttackMode.push &&
           mode != AttackMode.ranged &&
-          adjacent.contains(t.id)) {
+          (adjacent.contains(t.id) || _inReach(w, f, t))) {
         yield (t, AttackMode.close);
       }
       if (mode == AttackMode.close || (!canShoot && mode != AttackMode.push)) {
@@ -67,18 +73,34 @@ abstract final class SpeedActions {
         t,
         VisionContext(),
       );
-      if (check.range == RangeStatus.within && check.vision.canSee == true) {
+      if (check.range == RangeStatus.within &&
+          check.vision.canSee == true &&
+          (mode == AttackMode.push || !check.swimRestricted)) {
         yield (t, mode == AttackMode.push ? mode : AttackMode.ranged);
       }
     }
+  }
+
+  static bool _inReach(VisionSnapshot w, Character f, Character t) {
+    if (!f.size.great) return false;
+    final reach = f.forAction(
+      range: f.size.rank,
+      targeting: {...f.abilities, VisionAbility.hindering},
+    );
+    final result = const TargetAnalysisService().evaluateTarget(
+      w,
+      reach,
+      t,
+      VisionContext(),
+    );
+    return result.range == RangeStatus.within && result.vision.canSee == true;
   }
 
   /// §12.6d–g. Non-aligned vectors follow the diagonal of the same quadrant.
   static PushResult? push(VisionSnapshot w, Character source, Character t) {
     if (t.footprint != Footprint.single ||
         source.footprint != Footprint.single ||
-        t.size != FigureSize.normal ||
-        source.size != FigureSize.normal ||
+        t.size.rank > source.size.rank ||
         source.id == t.id) {
       return null;
     }

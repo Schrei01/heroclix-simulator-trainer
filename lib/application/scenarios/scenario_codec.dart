@@ -59,6 +59,11 @@ final class ScenarioCodec {
             'speed': figure.speed,
             if (figure.speedPower != null)
               'speedPower': figure.speedPower!.name,
+            if (figure.damagePower != null)
+              'damagePower': figure.damagePower!.name,
+            if (figure.speedSymbol != SpeedSymbol.standard)
+              'speedSymbol': figure.speedSymbol.name,
+            if (figure.vehicle) 'vehicleMode': figure.data.vehicleMode.name,
             if (figure.defensePower != null)
               'defensePower': figure.defensePower!.name,
             if (figure.stats != unknownStats)
@@ -287,6 +292,9 @@ final class ScenarioCodec {
             'attackPower',
             'defensePower',
             'defenseStats',
+            'damagePower',
+            'speedSymbol',
+            'vehicleMode',
             'combat',
           ])
             if (version == 5 && value is Map && value.containsKey(key)) key,
@@ -352,6 +360,20 @@ final class ScenarioCodec {
         if (data.containsKey('speedPower') && power == null) {
           throw const FormatException('Poder de velocidad desconocido.');
         }
+        T? optionalEnum<T extends Enum>(String key, List<T> choices) {
+          if (!data.containsKey(key)) return null;
+          return choices.firstWhere(
+            (v) => v.name == data[key],
+            orElse: () => throw FormatException('Valor desconocido para $key.'),
+          );
+        }
+
+        final symbol =
+            optionalEnum('speedSymbol', SpeedSymbol.values) ??
+            SpeedSymbol.standard;
+        if (symbol != SpeedSymbol.vehicle && data.containsKey('vehicleMode')) {
+          throw const FormatException('Solo un vehículo admite piloto.');
+        }
         final defense = DefensePower.values
             .where((p) => p.name == data['defensePower'])
             .firstOrNull;
@@ -407,6 +429,11 @@ final class ScenarioCodec {
             speedPower: power,
             attackPower: attack,
             defensePower: defense,
+            damagePower: optionalEnum('damagePower', DamagePower.values),
+            speedSymbol: symbol,
+            vehicleMode:
+                optionalEnum('vehicleMode', VehicleMode.values) ??
+                VehicleMode.unpiloted,
             stats: stats,
             combat: combat,
             speed: integer(data['speed'], 0, 99),

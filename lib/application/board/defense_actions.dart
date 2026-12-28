@@ -93,7 +93,8 @@ abstract final class Defenses {
     }
     final keys = keywords(t);
     for (final a in w.characters) {
-      if (a.teamId != t.teamId ||
+      if (a.vehicle ||
+          a.teamId != t.teamId ||
           hits.contains(a.id) ||
           !Attacks.near(w, t, a)) {
         continue;
@@ -109,9 +110,9 @@ abstract final class Defenses {
 
   static BoardSession willpower(BoardSession s, String id, int roll) {
     final t = s.characters.byId(id);
-    if (die(roll) < 5 ||
-        t == null ||
-        t.defensePower != DefensePower.willpower ||
+    if (t == null ||
+        die(roll) < (t.size.great ? 3 : 5) ||
+        (!t.size.great && t.defensePower != DefensePower.willpower) ||
         t.combat.tokens == 0) {
       return s;
     }

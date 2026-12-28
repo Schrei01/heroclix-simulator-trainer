@@ -195,10 +195,25 @@ El tablero de práctica es independiente del Editor. Una edición diferente, una
 solución que difiere del motor o un caso No evaluado inhabilita la autocorrección.
 Detalles del banco, estadísticas, persistencia y límites: [ENTRENADOR](docs/ENTRENADOR.md).
 
+## Símbolos de combate y PAC de daño
+
+En el editor de figura pulsa el **pie** junto a **Mejoras** y **PAC**.
+Elige un símbolo de velocidad y otro de daño (tamaño), acepta y guarda la ficha.
+La base física se configura de forma independiente.
+
+- **Volar** atraviesa personajes, elevaciones y bloqueado exterior, incluidos muros exteriores. Sigue sin poder terminar sobre bloqueado. El vuelo por sí solo no modifica la visión.
+- **Delfín** en agua impide que un rival elija a la figura como objetivo a más de cuatro casillas. La línea puede seguir despejada.
+- **Vehículo** necesita piloto o piloto automático para actuar y se separa automáticamente. El embarque, el transporte de pasajeros y el daño inevitable de piloto automático se resuelven en mesa.
+- **Gigante y Colosal** comparten las mejoras de desplazamiento de vuelo. Las líneas hacia o desde ellos ignoran elevación y bloqueado exterior. Solo obstaculiza el terreno del objetivo. Su alcance cuerpo a cuerpo es de 2 y 3 casillas, respectivamente, con línea de visión.
+- **Pequeño** mantiene su categoría de tamaño. El tamaño relativo interviene en la separación, los obstáculos de figura y el retroceso.
+- **PAC → Daño** permite marcar uno de los doce poderes como referencia o quitar la selección. Ninguno aplica efectos. Los escenarios anteriores sin símbolos usan Estándar.
+
+Reglamento de julio de 2026, §§16.5, 21.2, 24.2, 24.4, 27.4 y 27.7.
+
 ## PAC de defensa
 
 En la ficha abre **PAC → Defensa**, toca el poder y acepta. Cada una de las
-tres categorías se pliega al abrir otra. Para Defend y Mastermind, usa
+cuatro categorías se pliega al abrir otra. Para Defend y Mastermind, usa
 **Datos opcionales de la ficha** dentro de Defensa en cada figura implicada.
 Puedes introducir defensa impresa, valor en puntos y palabras clave separadas
 por comas. Las fichas antiguas siguen siendo válidas.
@@ -269,7 +284,7 @@ del 1 de julio de 2026, §§10, 11, 12.6, 24.2, 27.1 y 27.5.
   La figura controlada puede atacar antes o después de mover. Terminar
   descarta el cambio temporal de equipo. Force Blast muestra el destino y
   el daño por retroceso antes de aplicar el desplazamiento.
-- El editor modela un objetivo inicial por ataque individual, figuras de tamaño normal y
+- El editor modela un objetivo inicial por ataque individual y
   retroceso desde una base individual. Las bases múltiples no pueden sufrir
   retroceso. Los diales, dados, pasajeros, símbolos de varios objetivos y
   excepciones de cartas se resuelven en mesa. Indica el resultado que solicita
@@ -297,7 +312,7 @@ del 1 de julio de 2026, §§10, 11, 12.6, 24.2, 27.1 y 27.5.
    concede separación automática; Atravesar sigue requiriendo separación.
 
 Las bases usan traslación sin giro y ancla fija, comprobando toda la huella. Otras
-maniobras, tamaños especiales y poderes sin soporte quedan No evaluados; consulta
+maniobras y poderes sin soporte quedan No evaluados; consulta
 [SOPORTADAS / NO SOPORTADAS de movimiento](docs/MATRIZ_MOVIMIENTO.md). El arrastre
 libre del Editor sirve para montar escenarios y no valida una ruta reglamentaria.
 
@@ -324,7 +339,7 @@ libre del Editor sirve para montar escenarios y no valida una ruta reglamentaria
    para comparar resultados. La etiqueta HIPÓTESIS lo identifica; no cambia la
    ficha guardada y se limpia al abrir otra escena.
 5. El **informe de visión del Editor** muestra alturas, capacidades, excepciones aplicadas y el
-   registro por eventos. Otras capacidades/tamaños o formas sin soporte quedan
+   registro por eventos. Otras capacidades o formas sin soporte quedan
    pendientes. Revisa [SOPORTADAS / NO SOPORTADAS](docs/MATRIZ_CAPACIDADES_VISION.md).
 
 La exportación JSON usa esquema 3 y abre también archivos de esquema 1/2. Antes de
@@ -367,10 +382,10 @@ editado sí pertenece al escenario, junto con capacidades, altura y transiciones
    trazar visión; eso no declara que un ataque sea legal.
 4. El informe explica causas y muestra **Registro y referencias**, con reglas,
    eventos consultados y elementos decisivos. Puedes ocultar sus resaltados.
-5. El perfil cubre extremos de tamaño Normal, alturas, bases reconocidas y las
+5. El perfil cubre los cuatro tamaños, alturas, bases reconocidas y las
    cuatro mejoras declaradas de visión.
    Marca **Efectos especiales** si el caso requiere condiciones no modeladas.
-   Tamaños de extremos sin soporte, versión desconocida y otros límites
+   Versión desconocida y otros límites
    descritos en la matriz producen **No evaluado**.
 
 En esquinas se comparan ambos lados, incluidas figuras y muros incidentes;

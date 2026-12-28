@@ -80,6 +80,26 @@ enum AttackPower {
   telekinesis,
 }
 
+/// PAC §27.4. Reference only, never used to evaluate an action.
+enum DamagePower {
+  rangedCombatExpert,
+  battleFury,
+  support,
+  exploitWeakness,
+  enhancement,
+  probabilityControl,
+  shapeChange,
+  closeCombatExpert,
+  empower,
+  perplex,
+  outwit,
+  leadership,
+}
+
+enum SpeedSymbol { standard, flight, dolphin, vehicle }
+
+enum VehicleMode { unpiloted, pilot, autopilot }
+
 enum DefensePower {
   superSenses,
   toughness,
@@ -110,6 +130,9 @@ final class CharacterDraft {
     SpeedPower? speedPower,
     AttackPower? attackPower,
     DefensePower? defensePower,
+    DamagePower? damagePower,
+    SpeedSymbol speedSymbol = SpeedSymbol.standard,
+    VehicleMode vehicleMode = VehicleMode.unpiloted,
     DefenseStats stats = unknownStats,
     CombatState combat = freshCombat,
     int speed = 6,
@@ -138,6 +161,9 @@ final class CharacterDraft {
       speedPower,
       attackPower,
       defensePower,
+      damagePower,
+      speedSymbol,
+      vehicleMode,
       stats,
       combat,
     );
@@ -155,6 +181,9 @@ final class CharacterDraft {
     this.speedPower,
     this.attackPower,
     this.defensePower,
+    this.damagePower,
+    this.speedSymbol,
+    this.vehicleMode,
     this.stats,
     this.combat,
   );
@@ -165,6 +194,10 @@ final class CharacterDraft {
   final SpeedPower? speedPower;
   final AttackPower? attackPower;
   final DefensePower? defensePower;
+  final DamagePower? damagePower;
+  final SpeedSymbol speedSymbol;
+  final VehicleMode vehicleMode;
+  bool get mixedLevels => speedSymbol == SpeedSymbol.flight || size.great;
   final DefenseStats stats;
   final CombatState combat;
   CharacterDraft status({int? tokens, bool? moved, bool? holding}) =>
@@ -181,6 +214,9 @@ final class CharacterDraft {
         speedPower,
         attackPower,
         defensePower,
+        damagePower,
+        speedSymbol,
+        vehicleMode,
         stats,
         (
           tokens: tokens ?? combat.tokens,
@@ -201,6 +237,9 @@ final class CharacterDraft {
     speedPower: speedPower,
     attackPower: attackPower,
     defensePower: defensePower,
+    damagePower: damagePower,
+    speedSymbol: speedSymbol,
+    vehicleMode: vehicleMode,
     stats: stats,
     combat: combat,
     speed: speed,
@@ -217,6 +256,9 @@ final class CharacterDraft {
     speedPower: speedPower,
     attackPower: attackPower,
     defensePower: defensePower,
+    damagePower: damagePower,
+    speedSymbol: speedSymbol,
+    vehicleMode: vehicleMode,
     stats: stats,
     combat: combat,
     speed: speed,
@@ -241,6 +283,11 @@ final class Character {
   CellCoordinate get position => data.position;
   Footprint get footprint => data.footprint;
   SpeedPower? get speedPower => data.speedPower;
+  DamagePower? get damagePower => data.damagePower;
+  SpeedSymbol get speedSymbol => data.speedSymbol;
+  VehicleMode get vehicleMode => data.vehicleMode;
+  bool get vehicle => speedSymbol == SpeedSymbol.vehicle;
+  bool get needsPilot => vehicle && data.vehicleMode == VehicleMode.unpiloted;
   DefensePower? get defensePower => data.defensePower;
   DefenseStats get stats => data.stats;
   AttackPower? get attackPower => data.attackPower;
@@ -267,6 +314,9 @@ final class Character {
       speedPower: speedPower,
       attackPower: attackPower,
       defensePower: defensePower,
+      damagePower: damagePower,
+      speedSymbol: speedSymbol,
+      vehicleMode: vehicleMode,
       stats: stats,
       combat: combat,
       speed: speed ?? this.speed,

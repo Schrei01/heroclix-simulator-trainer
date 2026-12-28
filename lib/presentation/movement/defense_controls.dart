@@ -12,10 +12,12 @@ extension _DefenseFlow on _SpeedFlow {
     for (final t in next.characters.all.where(
       (a) =>
           a.teamId == f.teamId &&
-          a.defensePower == DefensePower.willpower &&
+          (a.size.great || a.defensePower == DefensePower.willpower) &&
           a.combat.tokens > 0,
     )) {
-      final die = await roll('Willpower · ${t.label} · 5+');
+      final die = await roll(
+        'Willpower · ${t.label} · ${t.size.great ? 3 : 5}+',
+      );
       if (!context.mounted || die == null) return;
       if (die != 0) next = Defenses.willpower(next, t.id, die);
     }
@@ -75,12 +77,17 @@ extension _DefenseFlow on _SpeedFlow {
     final base = t.stats.printed;
     if (pulse) return base == null ? '' : 'DEF $base';
     final allies = Defenses.defenders(w, t).toList();
-    if (t.defensePower == null && base == null && allies.isEmpty) return '';
-    final bonus = Defenses.modifier(
-      t.defensePower,
-      mode,
-      hindered: mode == AttackMode.ranged && Defenses.hindered(w, f, t),
-    );
+    final tiny = t.size.rank == 0 && mode == AttackMode.ranged;
+    if (!tiny && t.defensePower == null && base == null && allies.isEmpty) {
+      return '';
+    }
+    final bonus =
+        (tiny ? 1 : 0) +
+        Defenses.modifier(
+          t.defensePower,
+          mode,
+          hindered: mode == AttackMode.ranged && Defenses.hindered(w, f, t),
+        );
     final values = [
       if (base != null) 'DEF ${base + bonus}',
       if (bonus != 0) base == null ? 'DEF +$bonus' : '($base + $bonus)',

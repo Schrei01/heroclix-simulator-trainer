@@ -484,7 +484,7 @@ final class BoardSession {
         .cellsAt(data.position)
         .map((c) => terrain.at(c).level)
         .toSet();
-    if (levels.length > 1) {
+    if (levels.length > 1 && !data.mixedLevels) {
       throw const PlacementException(
         'Una base normal debe ocupar un único nivel de elevación.',
       );
@@ -510,11 +510,12 @@ final class BoardSession {
     );
     if (!result.isValid) return result;
     if (figure.footprint
-            .cellsAt(position!)
-            .map((c) => terrain.at(c).level)
-            .toSet()
-            .length >
-        1) {
+                .cellsAt(position!)
+                .map((c) => terrain.at(c).level)
+                .toSet()
+                .length >
+            1 &&
+        !figure.data.mixedLevels) {
       return const PlacementValidation.invalid(
         'La base debe ocupar un único nivel de elevación.',
       );
@@ -564,7 +565,8 @@ final class BoardSession {
 
   BoardSession _withElevation(TerrainLayer next) {
     for (final f in characters.all) {
-      if (f.occupiedCells.map((c) => next.at(c).level).toSet().length > 1) {
+      if (f.occupiedCells.map((c) => next.at(c).level).toSet().length > 1 &&
+          !f.data.mixedLevels) {
         throw const PlacementException(
           'La edición dejaría una base en niveles distintos. Pinta su región completa.',
         );

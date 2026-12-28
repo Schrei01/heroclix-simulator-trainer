@@ -9,6 +9,7 @@ enum TargetStatus {
   inRangeClear,
   inRangeHindered,
   blocked,
+  swimRestricted,
   outOfRange,
   notEvaluated,
 }
@@ -21,6 +22,7 @@ final class TargetEvaluation {
     required this.target,
     required this.distance,
     required this.range,
+
     required this.vision,
     required Iterable<String> evaluated,
     required Iterable<String> pending,
@@ -29,6 +31,7 @@ final class TargetEvaluation {
   final Character source, target;
   final DistanceMeasurement distance;
   final RangeStatus range;
+  bool get swimRestricted => vision.swimRestricted;
   final VisionEvaluation vision;
   final List<String> evaluated, pending;
   int get declaredRange => source.range;
@@ -37,6 +40,9 @@ final class TargetEvaluation {
       return TargetStatus.notEvaluated;
     }
     if (range == RangeStatus.outside) return TargetStatus.outOfRange;
+    if (swimRestricted && vision.canSee == true) {
+      return TargetStatus.swimRestricted;
+    }
     return switch (vision.status) {
       VisionStatus.clear => TargetStatus.inRangeClear,
       VisionStatus.hindered => TargetStatus.inRangeHindered,
@@ -112,11 +118,12 @@ final class TargetAnalysisService {
         target.footprint.isSupported &&
         [source, target].every(
           (f) =>
+              f.data.mixedLevels ||
               f.occupiedCells
-                  .map((c) => snapshot.terrain.at(c).level)
-                  .toSet()
-                  .length ==
-              1,
+                      .map((c) => snapshot.terrain.at(c).level)
+                      .toSet()
+                      .length ==
+                  1,
         );
     final origins = supported ? source.occupiedCells : [source.position];
     final destinations = supported ? target.occupiedCells : [target.position];
@@ -159,8 +166,10 @@ final class TargetAnalysisService {
             target: target,
             distance: metric,
             range: range,
+
             vision: sight,
             evaluated: [
+              if (sight.swimRestricted) 'Delfín en agua (§27.7r): solo se puede elegir como objetivo a 4 casillas o menos.',
               if (metric.evaluated)
                 'Distancia del par ${from.label} / ${to.label}: ${metric.squares}.',
               if (range != RangeStatus.notEvaluated)
@@ -220,6 +229,7 @@ final class TargetAnalysisService {
       target: target,
       distance: chosen.distance,
       range: chosen.range,
+
       vision: chosen.vision.withReferences(refs),
       evaluated: [
         'Se consultaron ${candidates.length} pares; distancia y visión usan el mismo par elegido.',

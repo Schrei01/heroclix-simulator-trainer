@@ -110,6 +110,20 @@ class ManualScreen extends StatelessWidget {
               ],
             ),
             ExpansionTile(
+              key: const ValueKey('manual-damage'),
+              title: Text(tr('PAC · Daño', 'PAC · Damage')),
+              children: [
+                for (final p in DamagePower.values)
+                  ListTile(
+                    leading: Icon(
+                      Icons.square_rounded,
+                      color: Color(p.details.$2),
+                    ),
+                    title: Text(p.details.$1),
+                  ),
+              ],
+            ),
+            ExpansionTile(
               key: const ValueKey('manual-defense'),
               title: Text(tr('PAC · Defensa', 'PAC · Defense')),
               children: [

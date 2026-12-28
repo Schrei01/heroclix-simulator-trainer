@@ -163,7 +163,11 @@ abstract final class Attacks {
       }
       return [
         for (final t in w.characters)
-          if (t.id != f.id && (t.id == primary.id || near(w, primary, t))) t,
+          if (t.id != f.id &&
+              (t.id == primary.id || near(w, primary, t)) &&
+              !(w.protectedBySwim(f, t) &&
+                  t.occupiedCells.every((a) => from(f, a) > 4)))
+            t,
       ];
     }
     if (power == AttackPower.pulseWave) {

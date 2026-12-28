@@ -13,6 +13,7 @@ String targetLabel(TargetStatus status) => switch (status) {
   TargetStatus.inRangeClear => 'En alcance · visión despejada',
   TargetStatus.inRangeHindered => 'En alcance · visión obstaculizada',
   TargetStatus.blocked => 'Visión bloqueada',
+  TargetStatus.swimRestricted => 'Delfín en agua · máximo 4 casillas',
   TargetStatus.outOfRange => 'Fuera de alcance',
   TargetStatus.notEvaluated => 'No evaluado',
 };
@@ -28,6 +29,7 @@ Color targetColor(TargetStatus status) => switch (status) {
   TargetStatus.inRangeClear => const Color(0xff81d69b),
   TargetStatus.inRangeHindered => const Color(0xffffcb70),
   TargetStatus.blocked => const Color(0xffff8e8e),
+  TargetStatus.swimRestricted => const Color(0xff81d4fa),
   TargetStatus.outOfRange => const Color(0xffa7b7d0),
   TargetStatus.notEvaluated => const Color(0xffb7c1cb),
 };
@@ -35,6 +37,7 @@ IconData targetIcon(TargetStatus status) => switch (status) {
   TargetStatus.inRangeClear => Icons.check_circle_outline,
   TargetStatus.inRangeHindered => Icons.tonality,
   TargetStatus.blocked => Icons.block,
+  TargetStatus.swimRestricted => Icons.waves,
   TargetStatus.outOfRange => Icons.straighten_outlined,
   TargetStatus.notEvaluated => Icons.help_outline,
 };
@@ -203,6 +206,9 @@ Future<void> _editRange(
       speedPower: latest.speedPower,
       attackPower: latest.attackPower,
       defensePower: latest.defensePower,
+      damagePower: latest.damagePower,
+      speedSymbol: latest.speedSymbol,
+      vehicleMode: latest.vehicleMode,
       stats: latest.stats,
       combat: latest.combat,
       speed: latest.speed,
