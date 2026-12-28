@@ -97,6 +97,8 @@ class _CharacterDialogState extends State<CharacterDialog> {
   late Set<MovementAbility> _movementAbilities;
   SpeedPower? _power;
   AttackPower? _attack;
+  DefensePower? _defense;
+  DefenseStats _stats = unknownStats;
   bool _duplicate = false;
   String? _error;
   @override
@@ -116,6 +118,8 @@ class _CharacterDialogState extends State<CharacterDialog> {
     _movementAbilities = {...?figure?.movementAbilities};
     _power = figure?.speedPower;
     _attack = figure?.attackPower;
+    _defense = figure?.defensePower;
+    _stats = figure?.stats ?? unknownStats;
   }
 
   @override
@@ -140,6 +144,8 @@ class _CharacterDialogState extends State<CharacterDialog> {
     final targeting = {..._abilities};
     var power = _power;
     var attack = _attack;
+    var defense = _defense;
+    var stats = _stats;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => StatefulBuilder(
@@ -151,6 +157,10 @@ class _CharacterDialogState extends State<CharacterDialog> {
           });
           final content = pac
               ? PacPicker(
+                  defense: defense,
+                  onDefense: (p) => update(() => defense = p),
+                  stats: stats,
+                  onStats: (v) => update(() => stats = v),
                   attack: attack,
                   onAttack: (p) => update(() => attack = p),
                   selected: power,
@@ -212,6 +222,8 @@ class _CharacterDialogState extends State<CharacterDialog> {
       if (pac) {
         _power = power;
         _attack = attack;
+        _defense = defense;
+        _stats = stats;
       } else {
         _movementAbilities = movement;
         _abilities = targeting;
@@ -228,6 +240,8 @@ class _CharacterDialogState extends State<CharacterDialog> {
       footprint: _footprint,
       speedPower: _power,
       attackPower: _attack,
+      defensePower: _defense,
+      stats: _stats,
       combat: _duplicate
           ? freshCombat
           : widget.character?.combat ?? freshCombat,
@@ -333,6 +347,11 @@ class _CharacterDialogState extends State<CharacterDialog> {
                 Text(
                   '${tr("Ataque", "Attack")} · ${_attack!.details.$1}',
                   key: const ValueKey('selected-attack-power'),
+                ),
+              if (_defense != null)
+                Text(
+                  '${tr("Defensa", "Defense")} · ${_defense!.details.$1}',
+                  key: const ValueKey('selected-defense-power'),
                 ),
               const SizedBox(height: 12),
               TextFormField(

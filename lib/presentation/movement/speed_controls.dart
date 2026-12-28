@@ -10,11 +10,23 @@ class _PowerBar extends StatelessWidget {
     final m = c.movement, action = m.context, world = m.snapshot(c.value);
     final f = MovementAnalysis.rules.figure(world, m.sourceId!, action)!;
     final p = f.speedPower;
+    final defenseActive = world.characters.any((a) => a.defensePower != null);
+    final manage =
+        f.defensePower != null ||
+        world.terrain.barriers.containsValue(f.teamId) ||
+        world.terrain.markers.any((m) => m.owner == f.teamId);
+
     final minimum = MovementAnalysis.rules.breakMinimum(world, f);
     final controlled = action.controlTeam != null;
     final flow = _SpeedFlow(toolbar, c);
     final en = flow.en;
     final failed = minimum != null && (action.breakRoll ?? 6) < minimum;
+    final available =
+        !controlled &&
+        !action.afterAttack &&
+        !failed &&
+        m.route.length == 1 &&
+        !action.specialEffects;
     final canAttack =
         SpeedActions.followUp(f, action) != null &&
         m.route.length == 1 &&
@@ -23,7 +35,9 @@ class _PowerBar extends StatelessWidget {
                 minimum != null &&
                 action.breakRoll == null &&
                 !action.specialEffects));
-    if (p == null &&
+    if (!defenseActive &&
+        !manage &&
+        p == null &&
         minimum == null &&
         !controlled &&
         f.attackPower == null &&
@@ -72,6 +86,33 @@ class _PowerBar extends StatelessWidget {
                   ? null
                   : () => flow.attackMenu(c.value.characters.byId(f.id)!),
               child: Text(f.attackPower!.details.$1),
+            ),
+          if (manage && !controlled && !action.afterAttack)
+            TextButton.icon(
+              key: const ValueKey('pac-defense-action'),
+              icon: const Icon(Icons.shield_outlined),
+              onPressed: available
+                  ? () => flow.defenseMenu(c.value.characters.byId(f.id)!)
+                  : null,
+              label: Text(
+                f.defensePower?.details.$1 ??
+                    (en ? 'Start turn' : 'Inicio de turno'),
+              ),
+            ),
+          if (defenseActive &&
+              f.attackPower == null &&
+              !controlled &&
+              !action.afterAttack)
+            TextButton(
+              key: const ValueKey('basic-attack'),
+              onPressed: available
+                  ? () => flow.attack(
+                      c.value.characters.byId(f.id)!,
+                      AttackMode.either,
+                      en ? 'Attack' : 'Atacar',
+                    )
+                  : null,
+              child: const Text('CLOSE / RANGE'),
             ),
           if (controlled) Text('Mind Control · ${action.controlTeam} · ½'),
           if (!controlled && p != null)
@@ -174,7 +215,7 @@ class _SpeedFlow {
               AttackMode.close => "CLOSE",
               AttackMode.ranged => "RANGE",
               _ => "↗",
-            }}',
+            }} ${defenseLabel(world, f, t, kind)}',
     });
     if (index != null) chosenMode = candidates[index].$2;
     return index == null ? null : candidates[index].$1;
@@ -191,12 +232,13 @@ class _SpeedFlow {
       );
       return;
     }
+    final injury = Defenses.damage(t.defensePower, hit.damage, attack: false);
     final ok = await choose<bool>(
       '${t.label} · ${t.position.label} → ${hit.end.label}',
       {
         true: en
-            ? 'Apply · ${hit.damage} knockback damage on dial'
-            : 'Aplicar · ${hit.damage} de daño de retroceso en el dial',
+            ? 'Apply · $injury knockback damage on dial'
+            : 'Aplicar · $injury de daño de retroceso en el dial',
       },
     );
     if (ok == true && context.mounted && t.position != hit.end) {
@@ -210,7 +252,10 @@ class _SpeedFlow {
   Future<bool> attack(Character f, AttackMode mode, String title) async {
     final t = await target(f, mode, title);
     if (t == null || !context.mounted) return false;
-    if (f.attackPower != null || Attacks.smokePenalty(world, f)) {
+    if (f.attackPower != null ||
+        t.defensePower != null ||
+        Defenses.defenders(world, t).isNotEmpty ||
+        Attacks.smokePenalty(world, f)) {
       return resolveAttack(f, t, chosenMode!);
     }
     final answer = await choose<int>(
@@ -324,6 +369,10 @@ class _SpeedFlow {
       false: en ? 'Miss' : 'Fallo',
     });
     if (hit == true && context.mounted) {
+      if (await wouldHit(world, f, t, {t.id}, damaging: false) == null ||
+          !context.mounted) {
+        return;
+      }
       resume(
         t.id,
         MovementContext(rulesVersion: c.rulesVersion, controlTeam: f.teamId),

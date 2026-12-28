@@ -202,6 +202,8 @@ Future<void> _editRange(
       footprint: latest.footprint,
       speedPower: latest.speedPower,
       attackPower: latest.attackPower,
+      defensePower: latest.defensePower,
+      stats: latest.stats,
       combat: latest.combat,
       speed: latest.speed,
       range: value,

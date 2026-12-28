@@ -98,6 +98,14 @@ abstract final class Attacks {
       );
   static BoardSession startTurn(BoardSession s, String team) {
     var next = markers(s, s.terrain.markers.where((m) => m.owner != team));
+    final expired = s.terrain.barriers.keys.where(
+      (a) => s.terrain.barriers[a] == team,
+    );
+    next = next.replaceLayers(
+      terrain: next.terrain.withoutBarriers(expired),
+      walls: next.walls,
+      characters: next.characters,
+    );
     for (final t in s.characters.all.where((v) => v.combat.moved)) {
       next = next.editCharacter(t.id, t.data.status(moved: false));
     }
@@ -114,7 +122,10 @@ abstract final class Attacks {
     final walls = s.walls.edges.values
         .where((e) => inside(e.firstCell) || inside(e.secondCell))
         .toList();
-    final destroy = s.terrain.cells.keys.where(inside);
+    final destroy = {
+      ...s.terrain.cells.keys,
+      ...s.terrain.barriers.keys,
+    }.where(inside);
     final loose = s.terrain.markers
         .where((m) => m.owner == null && inside(m.cell))
         .toSet();

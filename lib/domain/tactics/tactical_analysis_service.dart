@@ -45,6 +45,8 @@ final class TacticalAnalysisService {
           footprint: d.footprint,
           speedPower: d.speedPower,
           attackPower: d.attackPower,
+          defensePower: d.defensePower,
+          stats: d.stats,
           combat: d.combat,
           speed: d.speed,
           range: d.range,

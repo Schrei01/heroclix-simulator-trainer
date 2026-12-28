@@ -62,6 +62,7 @@ final class BoardPainter extends CustomPainter {
       for (final cellKey in {
         ...terrain.cells.keys,
         ...terrain.debrisCells,
+        ...terrain.barriers.keys,
         ...terrain.markers.map((m) => m.cell),
       }) {
         final type = terrain.at(cellKey).type;
@@ -88,7 +89,22 @@ final class BoardPainter extends CustomPainter {
               ? const Color(0xff79c9ff)
               : const Color(0xff87d8c0)
           ..strokeWidth = 1.5;
-        if (terrain.marked(cellKey)) {
+        if (terrain.barriers.containsKey(cellKey)) {
+          canvas.drawRect(
+            rect.deflate(3),
+            Paint()
+              ..color = const Color(0xff73c9f5)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2,
+          );
+          for (final n in [-.2, 0, .2]) {
+            canvas.drawLine(
+              rect.center + Offset(-cell * .32, n * cell),
+              rect.center + Offset(cell * .32, n * cell),
+              pattern,
+            );
+          }
+        } else if (terrain.marked(cellKey)) {
           final smoke = terrain.markers.any(
             (m) => m.cell == cellKey && m.owner != null,
           );

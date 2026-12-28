@@ -16,6 +16,8 @@ import '../editor/speed_power_picker.dart';
 
 import '../../application/board/attack_actions.dart';
 import '../../domain/rules/line_of_sight.dart';
+import '../../application/board/defense_actions.dart';
+part 'defense_controls.dart';
 part 'speed_controls.dart';
 part 'attack_controls.dart';
 

@@ -80,6 +80,23 @@ enum AttackPower {
   telekinesis,
 }
 
+enum DefensePower {
+  superSenses,
+  toughness,
+  defend,
+  combatReflexes,
+  energyShieldDeflection,
+  barrier,
+  mastermind,
+  willpower,
+  invincible,
+  impervious,
+  regeneration,
+  invulnerability,
+}
+
+typedef DefenseStats = ({int? printed, int? points, String keywords});
+const DefenseStats unknownStats = (printed: null, points: null, keywords: '');
 typedef CombatState = ({int tokens, bool moved, bool holding});
 const freshCombat = (tokens: 0, moved: false, holding: false);
 
@@ -92,6 +109,8 @@ final class CharacterDraft {
     Footprint footprint = Footprint.single,
     SpeedPower? speedPower,
     AttackPower? attackPower,
+    DefensePower? defensePower,
+    DefenseStats stats = unknownStats,
     CombatState combat = freshCombat,
     int speed = 6,
     int range = 4,
@@ -118,6 +137,8 @@ final class CharacterDraft {
       Set.unmodifiable(movementAbilities),
       speedPower,
       attackPower,
+      defensePower,
+      stats,
       combat,
     );
   }
@@ -133,6 +154,8 @@ final class CharacterDraft {
     this.movementAbilities,
     this.speedPower,
     this.attackPower,
+    this.defensePower,
+    this.stats,
     this.combat,
   );
   final String name;
@@ -141,6 +164,8 @@ final class CharacterDraft {
   final Footprint footprint;
   final SpeedPower? speedPower;
   final AttackPower? attackPower;
+  final DefensePower? defensePower;
+  final DefenseStats stats;
   final CombatState combat;
   CharacterDraft status({int? tokens, bool? moved, bool? holding}) =>
       CharacterDraft._(
@@ -155,6 +180,8 @@ final class CharacterDraft {
         movementAbilities,
         speedPower,
         attackPower,
+        defensePower,
+        stats,
         (
           tokens: tokens ?? combat.tokens,
           moved: moved ?? combat.moved,
@@ -173,6 +200,8 @@ final class CharacterDraft {
     footprint: footprint,
     speedPower: speedPower,
     attackPower: attackPower,
+    defensePower: defensePower,
+    stats: stats,
     combat: combat,
     speed: speed,
     range: range,
@@ -187,6 +216,8 @@ final class CharacterDraft {
     footprint: footprint,
     speedPower: speedPower,
     attackPower: attackPower,
+    defensePower: defensePower,
+    stats: stats,
     combat: combat,
     speed: speed,
     range: range,
@@ -210,6 +241,8 @@ final class Character {
   CellCoordinate get position => data.position;
   Footprint get footprint => data.footprint;
   SpeedPower? get speedPower => data.speedPower;
+  DefensePower? get defensePower => data.defensePower;
+  DefenseStats get stats => data.stats;
   AttackPower? get attackPower => data.attackPower;
   CombatState get combat => data.combat;
   int get speed => data.speed;
@@ -233,6 +266,8 @@ final class Character {
       size: size,
       speedPower: speedPower,
       attackPower: attackPower,
+      defensePower: defensePower,
+      stats: stats,
       combat: combat,
       speed: speed ?? this.speed,
       range: range ?? this.range,

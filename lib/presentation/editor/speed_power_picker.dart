@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/characters/character.dart';
@@ -159,16 +160,101 @@ extension AttackDisplay on AttackPower {
   };
 }
 
+extension DefenseDisplay on DefensePower {
+  PowerInfo get details => switch (this) {
+    DefensePower.superSenses => (
+      'Super Senses',
+      0xffed4343,
+      'Antes del impacto puedes evadir con 5–6 en 1d6.',
+      'Before a hit, optionally evade on a 5–6.',
+    ),
+    DefensePower.toughness => (
+      'Toughness',
+      0xffff922f,
+      'Reduce en 1 el daño recibido.',
+      'Reduce damage taken by 1.',
+    ),
+    DefensePower.defend => (
+      'Defend',
+      0xffffdf43,
+      'Los aliados adyacentes pueden usar tu defensa impresa.',
+      'Adjacent allies may use your printed defense.',
+    ),
+    DefensePower.combatReflexes => (
+      'Combat Reflexes',
+      0xff9bd65c,
+      'Defensa +2 contra ataques cuerpo a cuerpo.',
+      'Defense +2 against close attacks.',
+    ),
+    DefensePower.energyShieldDeflection => (
+      'Energy Shield/Deflection',
+      0xff22884a,
+      'Defensa +2 contra ataques a distancia.',
+      'Defense +2 against range attacks.',
+    ),
+    DefensePower.barrier => (
+      'Barrier',
+      0xff73c9f5,
+      'POWER crea hasta 4 bloqueados conectados con alcance mínimo 4. Se retiran al iniciar tu próximo turno.',
+      'POWER creates up to 4 connected blocking markers with minimum range 4. Remove at the start of your next turn.',
+    ),
+    DefensePower.mastermind => (
+      'Mastermind',
+      0xff356cd5,
+      'Puedes transferir un impacto de ataque con daño a un aliado adyacente de menos puntos o con palabra clave común que no fuera impactado.',
+      'Redirect a damaging hit to an adjacent unhit ally with lower points or a shared keyword.',
+    ),
+    DefensePower.willpower => (
+      'Willpower',
+      0xff9851ce,
+      'Al inicio de tu turno puedes tirar 1d6. Con 5–6 quita una ficha de acción.',
+      'At the start of your turn, optionally roll a d6. Remove one action token on 5–6.',
+    ),
+    DefensePower.invincible => (
+      'Invincible',
+      0xffed9bc7,
+      'Reduce en 2 incluso el daño penetrante.',
+      'Reduce damage by 2, including penetrating damage.',
+    ),
+    DefensePower.impervious => (
+      'Impervious',
+      0xff9299a4,
+      'Reduce en 2. Contra daño de ataque puedes tirar 1d6 para reducirlo a 0 con 5–6.',
+      'Reduce damage by 2. Against attack damage, optionally roll 5–6 to reduce it to zero.',
+    ),
+    DefensePower.regeneration => (
+      'Regeneration',
+      0xff16191d,
+      'POWER cura la mitad de 1d6 redondeada hacia arriba.',
+      'POWER heals half a d6 roll, rounded up.',
+    ),
+    DefensePower.invulnerability => (
+      'Invulnerability',
+      0xffffffff,
+      'Reduce en 2 el daño recibido.',
+      'Reduce damage taken by 2.',
+    ),
+  };
+}
+
 class PacPicker extends StatefulWidget {
   const PacPicker({
     super.key,
     required this.selected,
     required this.attack,
+    required this.defense,
+    required this.onDefense,
+    required this.stats,
+    required this.onStats,
     required this.onChange,
     required this.onAttack,
   });
   final SpeedPower? selected;
   final AttackPower? attack;
+  final DefensePower? defense;
+  final ValueChanged<DefensePower?> onDefense;
+  final DefenseStats stats;
+  final ValueChanged<DefenseStats> onStats;
   final ValueChanged<SpeedPower?> onChange;
   final ValueChanged<AttackPower?> onAttack;
   @override
@@ -214,7 +300,7 @@ class _PacPickerState extends State<PacPicker> {
             for (final p in <T?>[null, ...values])
               ListTile(
                 key: ValueKey(
-                  'pac-${p?.name ?? (id == "speed" ? "none" : "attack-none")}',
+                  'pac-${p?.name ?? (id == "speed" ? "none" : "$id-none")}',
                 ),
                 selected: p == selected,
                 selectedTileColor: const Color(0xff234842),
@@ -268,6 +354,62 @@ class _PacPickerState extends State<PacPicker> {
           (p) => p.details,
           widget.onAttack,
         ),
+        const Divider(height: 1),
+        section<DefensePower>(
+          'defense',
+          en ? 'Defense' : 'Defensa',
+          Icons.shield_outlined,
+          DefensePower.values,
+          widget.defense,
+          (p) => p.details,
+          widget.onDefense,
+        ),
+        if (open == 'defense')
+          ExpansionTile(
+            title: Text(
+              en ? 'Optional dial data' : 'Datos opcionales de la ficha',
+            ),
+            subtitle: const Text('Defend · Mastermind'),
+            key: const ValueKey('defense-stats'),
+            children: [
+              for (final printed in [true, false])
+                TextFormField(
+                  key: ValueKey(printed ? 'defense-printed' : 'defense-points'),
+                  initialValue:
+                      (printed ? widget.stats.printed : widget.stats.points)
+                          ?.toString() ??
+                      '',
+                  keyboardType: TextInputType.number,
+                  maxLength: printed ? 2 : 5,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: printed
+                        ? (en ? 'Printed defense' : 'Defensa impresa')
+                        : (en ? 'Point value' : 'Puntos de la figura'),
+                  ),
+                  onChanged: (s) => widget.onStats((
+                    printed: printed ? int.tryParse(s) : widget.stats.printed,
+                    points: printed ? widget.stats.points : int.tryParse(s),
+                    keywords: widget.stats.keywords,
+                  )),
+                ),
+              TextFormField(
+                key: const ValueKey('defense-keywords'),
+                initialValue: widget.stats.keywords,
+                maxLength: 300,
+                decoration: InputDecoration(
+                  labelText: en
+                      ? 'Keywords separated by commas'
+                      : 'Palabras clave separadas por comas',
+                ),
+                onChanged: (s) => widget.onStats((
+                  printed: widget.stats.printed,
+                  points: widget.stats.points,
+                  keywords: s,
+                )),
+              ),
+            ],
+          ),
       ],
     );
   }

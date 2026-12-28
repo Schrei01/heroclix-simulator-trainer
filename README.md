@@ -195,9 +195,37 @@ El tablero de práctica es independiente del Editor. Una edición diferente, una
 solución que difiere del motor o un caso No evaluado inhabilita la autocorrección.
 Detalles del banco, estadísticas, persistencia y límites: [ENTRENADOR](docs/ENTRENADOR.md).
 
+## PAC de defensa
+
+En la ficha abre **PAC → Defensa**, toca el poder y acepta. Cada una de las
+tres categorías se pliega al abrir otra. Para Defend y Mastermind, usa
+**Datos opcionales de la ficha** dentro de Defensa en cada figura implicada.
+Puedes introducir defensa impresa, valor en puntos y palabras clave separadas
+por comas. Las fichas antiguas siguen siendo válidas.
+
+- En **Movimiento**, elige la figura que ataca. El editor muestra la defensa
+  calculada y las alternativas disponibles por Defend antes de que declares
+  el resultado de la tirada. Si faltan valores impresos, usa los del dial.
+- Super Senses ofrece evadir. Mastermind comprueba adyacencia, equipo, puntos
+  o palabra clave común y excluye aliados que ya recibirían el impacto.
+  Solo se ofrecen transferencias justificadas por datos de la ficha.
+- Introduce el daño antes de reducirlo. Toughness, Invulnerability,
+  Impervious e Invincible calculan cuánto aplicar al dial. La app respeta
+  el daño penetrante, el mínimo de Precision Strike y la anulación de
+  poderes de Pulse Wave. Las tiradas y los clics se resuelven en mesa.
+- Toca el escudo para usar Regeneration, colocar Barrier o ajustar fichas.
+  Usa **Inicio de turno** una vez al empezar el turno del equipo. Se retiran
+  sus barreras y humo y se ofrece Willpower a cada aliado con fichas.
+  Las barreras se guardan con el equipo y caducan incluso tras perder el
+  poder. Destruirlas antes deja escombros. El editor funciona sin vincularse
+  a una mesa de Priority.
+
+Referencia del [reglamento oficial de WizKids](https://wizkids.com/heroclix/gameplay/rules-format/)
+del 1 de julio de 2026, §§12.5, 17.14b y 27.3.
+
 ## PAC de ataque
 
-En la ficha toca **PAC** y despliega **Velocidad** o **Ataque**. Cada categoría
+En la ficha toca **PAC** y despliega **Ataque**. Cada categoría
 conserva un poder independiente. Acepta y guarda la ficha. En **Movimiento**,
 toca la figura y el nombre de su poder. La barra se desplaza lateralmente.
 El motor sigue [el reglamento de julio de 2026](https://wizkids.com/heroclix/gameplay/rules-format/)

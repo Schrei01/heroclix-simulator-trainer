@@ -51,7 +51,7 @@ extension _AttackFlow on _SpeedFlow {
       case 'smoke':
         await smoke(f);
       case 'turn':
-        apply(Attacks.startTurn(c.value, f.teamId));
+        await startTurn(f);
       case 'tk':
         await telekinesis(f);
       case 'marker':
@@ -75,6 +75,7 @@ extension _AttackFlow on _SpeedFlow {
     final blade = close && p == AttackPower.bladesClawsFangs;
     final title = [
       label(t),
+      defenseLabel(world, f, t, mode),
       if (Attacks.smokePenalty(world, f))
         tr('Humo · ataque −1', 'Smoke · attack −1'),
       if (p == AttackPower.precisionStrike)
@@ -93,18 +94,29 @@ extension _AttackFlow on _SpeedFlow {
           'Hit · give token instead of damage',
         ),
       if (blade) 'blade': 'Blades/Claws/Fangs · 1d6',
-      if (p == AttackPower.precisionStrike)
+      if (p == AttackPower.precisionStrike &&
+          !Defenses.reduces(t.defensePower) &&
+          t.defensePower != DefensePower.mastermind)
         'precision': tr('Calcular daño reducido', 'Calculate reduced damage'),
       'hit': tr('Impacto con daño', 'Hit with damage'),
       'zero': tr('Impacto sin daño', 'Hit without damage'),
-      'ko': tr('KO · Retirar del mapa', 'KO · Remove from map'),
+      if (!Defenses.reduces(t.defensePower) &&
+          t.defensePower != DefensePower.mastermind)
+        'ko': tr('KO · Retirar del mapa', 'KO · Remove from map'),
     });
     if (result == null || !context.mounted) return false;
     if (result == 'miss' || result == 'zero') return true;
+    final actual = await wouldHit(world, f, t, {
+      t.id,
+    }, damaging: result != 'token');
+    if (actual == null || !context.mounted) return true;
+    final redirected = t.id != actual.id;
+    t = actual;
     if (result == 'token') {
       apply(Attacks.incapacitate(c.value, t));
       return true;
     }
+    int? dealt;
     if (result == 'blade' || result == 'precision') {
       final first = await number(
         result == 'blade'
@@ -116,11 +128,28 @@ extension _AttackFlow on _SpeedFlow {
           ? await choose<int>('1d6', {for (var i = 1; i <= 6; i++) i: '$i'})
           : await number(tr('Reducción', 'Reduction'));
       if (second == null || !context.mounted) return false;
-      final damage = result == 'blade'
+      dealt = result == 'blade'
           ? Attacks.blades(first, second)
           : Attacks.precision(first, second);
-      await notice('${tr("Daño", "Damage")} · $damage');
-      if (damage == 0 || !context.mounted) return true;
+    } else if (Defenses.reduces(t.defensePower) || redirected) {
+      dealt = await number(
+        '${t.label} · ${tr('Daño antes de reducir', 'Damage before reduction')}',
+      );
+      if (dealt == null || !context.mounted) return false;
+    }
+    if (dealt != null) {
+      final damage = await taken(f, t, mode, dealt);
+      if (!context.mounted) return false;
+      final ko = await choose<bool>(
+        '${t.label} · ${tr("Daño", "Damage")} $dealt → $damage',
+        {
+          false: 'OK',
+          if (damage > 0)
+            true: tr('KO · Retirar del mapa', 'KO · Remove from map'),
+        },
+      );
+      if (!context.mounted || damage == 0 || ko == null) return true;
+      if (ko) c.deleteCharacter(t.id);
     }
     if (result == 'ko') c.deleteCharacter(t.id);
     if (close && p == AttackPower.stealEnergy && context.mounted) {
@@ -130,6 +159,7 @@ extension _AttackFlow on _SpeedFlow {
     }
     if (kb &&
         result != 'ko' &&
+        c.value.characters.byId(t.id) != null &&
         context.mounted &&
         t.footprint == Footprint.single) {
       if (await choose<bool>('KNOCKBACK', {
@@ -172,6 +202,8 @@ extension _AttackFlow on _SpeedFlow {
       return;
     }
     final poison = p == AttackPower.poison;
+    final pulse = p == AttackPower.pulseWave;
+    final mode = quake ? AttackMode.close : AttackMode.ranged;
     final damage = poison || p == AttackPower.pulseWave ? 1 : 2;
     final hit = <Character>{if (poison) ...targets};
     final damaged = <Character>{};
@@ -211,7 +243,11 @@ extension _AttackFlow on _SpeedFlow {
               for (final t in targets)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(label(t)),
+                  title: Text(
+                    poison
+                        ? label(t)
+                        : '${label(t)} ${defenseLabel(w, f, t, mode, pulse: pulse)}',
+                  ),
                   subtitle: Text(
                     '${t.teamId == f.teamId ? tr("Aliado", "Ally") : tr("Rival", "Enemy")} · ${tr("Daño", "Damage")} $damage',
                   ),
@@ -270,11 +306,33 @@ extension _AttackFlow on _SpeedFlow {
       ),
     );
     if (accept != true || !context.mounted) return;
-    final lines = [
-      for (final t in hit) '${t.label} · ${tr("Daño", "Damage")} $damage',
-    ];
+    final lines = <String>[];
+    final hits = hit.map((a) => a.id).toSet();
+    final affected = <Character>{};
+    for (final original in hit) {
+      final recipient = poison || pulse
+          ? original
+          : await wouldHit(w, f, original, hits);
+      if (!context.mounted) return;
+      if (recipient?.id != original.id) hits.remove(original.id);
+      if (recipient == null) {
+        continue;
+      }
+      hits.add(recipient.id);
+      final net = await taken(
+        f,
+        recipient,
+        mode,
+        damage,
+        attack: !poison,
+        pulse: pulse,
+      );
+      if (!context.mounted) return;
+      lines.add('${recipient.label} · ${tr("Daño", "Damage")} $damage → $net');
+      if (net > 0 && damaged.contains(original)) affected.add(recipient);
+    }
     if (push) {
-      final ordered = damaged.toList()
+      final ordered = affected.toList()
         ..sort(
           (a, b) => Attacks.from(
             f,
@@ -285,7 +343,9 @@ extension _AttackFlow on _SpeedFlow {
         final result = SpeedActions.push(c.movement.snapshot(next), f, t);
         if (result == null) continue;
         next = Attacks.knock(next, f, t);
-        lines.add('${t.label} → ${result.end.label} · +${result.damage}');
+        lines.add(
+          '${t.label} → ${result.end.label} · +${Defenses.damage(t.defensePower, result.damage, attack: false, suppressed: pulse)}',
+        );
       }
     }
     if (next != c.value) apply(next);
@@ -296,6 +356,7 @@ extension _AttackFlow on _SpeedFlow {
     String title,
     bool Function(List<CellCoordinate>, CellCoordinate) legal, {
     bool Function(List<CellCoordinate>)? valid,
+    int limit = 6,
   }) async {
     final w = world;
     final cells = <CellCoordinate>[];
@@ -319,7 +380,7 @@ extension _AttackFlow on _SpeedFlow {
             children: [
               if (valid != null)
                 Text(
-                  '${cells.length}/6 · ${cells.map((a) => a.label).join(" → ")}',
+                  '${cells.length}/$limit · ${cells.map((a) => a.label).join(" → ")}',
                 ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -492,6 +553,16 @@ extension _AttackFlow on _SpeedFlow {
         false: tr('Fallo', 'Miss'),
       });
       if (hit == null || !context.mounted) return;
+      if (hit) {
+        final recipient = await wouldHit(w, f, t, {t.id});
+        if (!context.mounted) return;
+        if (recipient != null) {
+          final net = await taken(f, recipient, AttackMode.ranged, 2);
+          if (!context.mounted) return;
+          await notice('${recipient.label} · ${tr("Daño", "Damage")} 2 → $net');
+          if (!context.mounted) return;
+        }
+      }
       final next = Attacks.markers(c.value, markers);
       apply(next.editCharacter(f.id, f.data.status(holding: false)));
       return;

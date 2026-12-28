@@ -38,7 +38,8 @@ final class TerrainLayer {
       transitions = const {},
       indoorCells = const {},
       debrisCells = const {},
-      markers = const {};
+      markers = const {},
+      barriers = const {};
   TerrainLayer._(
     Map<CellCoordinate, CellTerrain> values, [
     Iterable<EdgeWall> steps = const [],
@@ -46,17 +47,33 @@ final class TerrainLayer {
     Iterable<CellCoordinate> inside = const [],
     Iterable<CellCoordinate> debris = const [],
     Iterable<PacMarker> effects = const [],
+    Map<CellCoordinate, String> temporary = const {},
   ]) : cells = Map.unmodifiable(values),
        transitions = Set.unmodifiable(steps),
        indoorCells = Set.unmodifiable(inside),
        debrisCells = Set.unmodifiable(debris),
-       markers = Set.unmodifiable(effects);
+       markers = Set.unmodifiable(effects),
+       barriers = Map.unmodifiable(temporary);
   final Map<CellCoordinate, CellTerrain> cells;
   final Set<EdgeWall> transitions;
   final MapEnvironment environment;
   final Set<CellCoordinate> indoorCells;
   final Set<CellCoordinate> debrisCells;
   final Set<PacMarker> markers;
+  final Map<CellCoordinate, String> barriers;
+  TerrainLayer withBarriers(Map<CellCoordinate, String> next) => TerrainLayer._(
+    cells,
+    transitions,
+    environment,
+    indoorCells,
+    debrisCells,
+    markers,
+    next,
+  );
+  TerrainLayer withoutBarriers(Iterable<CellCoordinate> removed) =>
+      barriers.isEmpty
+      ? this
+      : withBarriers({...barriers}..removeWhere((a, _) => removed.contains(a)));
   bool marked(CellCoordinate cell) => markers.any((m) => m.cell == cell);
   TerrainLayer withMarkers(Iterable<PacMarker> effects) => TerrainLayer._(
     cells,
@@ -65,6 +82,7 @@ final class TerrainLayer {
     indoorCells,
     debrisCells,
     effects,
+    barriers,
   );
   bool isIndoor(CellCoordinate cell) =>
       environment == MapEnvironment.indoor || indoorCells.contains(cell);
@@ -80,6 +98,7 @@ final class TerrainLayer {
     inside ?? indoorCells,
     debris ?? debrisCells,
     markers,
+    barriers,
   );
   TerrainLayer setEnvironment(MapEnvironment next) =>
       next == environment && indoorCells.isEmpty
@@ -91,6 +110,7 @@ final class TerrainLayer {
           const [],
           debrisCells,
           markers,
+          barriers,
         );
   TerrainLayer paintIndoor(
     Iterable<CellCoordinate> targets,
@@ -116,8 +136,12 @@ final class TerrainLayer {
   }
 
   CellTerrain baseAt(CellCoordinate cell) => cells[cell] ?? CellTerrain.clear;
-  CellTerrain at(CellCoordinate cell) =>
-      debrisCells.contains(cell) || marked(cell)
+  CellTerrain at(CellCoordinate cell) => barriers.containsKey(cell)
+      ? CellTerrain(
+          type: TerrainType.blocking,
+          elevation: baseAt(cell).elevation,
+        )
+      : debrisCells.contains(cell) || marked(cell)
       ? CellTerrain(
           type: TerrainType.hindering,
           elevation: baseAt(cell).elevation,
@@ -148,17 +172,27 @@ final class TerrainLayer {
     BoardDimensions dimensions,
   ) {
     final values = {...cells}, debris = {...debrisCells};
+    final remaining = {...barriers};
     for (final cell in targets) {
       if (!dimensions.contains(cell)) {
         throw ArgumentError('Destrucción fuera del tablero.');
       }
       if (at(cell).type != TerrainType.blocking) continue;
+      if (remaining.remove(cell) != null) {
+        debris.add(cell);
+        continue;
+      }
       final cleared = CellTerrain(elevation: baseAt(cell).elevation);
       values.remove(cell);
       if (cleared != CellTerrain.clear) values[cell] = cleared;
       debris.add(cell);
     }
-    return _with(values, transitions, indoorCells, debris);
+    return _with(
+      values,
+      transitions,
+      indoorCells,
+      debris,
+    ).withBarriers(remaining);
   }
 
   bool get isEmpty =>
@@ -167,6 +201,7 @@ final class TerrainLayer {
       indoorCells.isEmpty &&
       debrisCells.isEmpty &&
       markers.isEmpty &&
+      barriers.isEmpty &&
       environment == MapEnvironment.outdoor;
   TerrainLayer paint(
     Iterable<CellCoordinate> targets,
@@ -188,12 +223,9 @@ final class TerrainLayer {
         values[cell] = value;
       }
     }
-    return _with(
-      values,
-      transitions,
-      indoorCells,
-      debris,
-    ).withMarkers(markers.where((m) => !targets.contains(m.cell)));
+    return _with(values, transitions, indoorCells, debris)
+        .withMarkers(markers.where((m) => !targets.contains(m.cell)))
+        .withoutBarriers(targets);
   }
 
   TerrainLayer put(
@@ -304,13 +336,16 @@ final class TerrainLayer {
       }
     }
     return _with(
-      {...cells}..removeWhere((cell, _) => cleared.contains(cell)),
-      transitions.where(
-        (e) =>
-            !cleared.contains(e.firstCell) && !cleared.contains(e.secondCell),
-      ),
-      indoorCells.difference(cleared),
-      debrisCells.difference(cleared),
-    ).withMarkers(markers.where((m) => !cleared.contains(m.cell)));
+          {...cells}..removeWhere((cell, _) => cleared.contains(cell)),
+          transitions.where(
+            (e) =>
+                !cleared.contains(e.firstCell) &&
+                !cleared.contains(e.secondCell),
+          ),
+          indoorCells.difference(cleared),
+          debrisCells.difference(cleared),
+        )
+        .withMarkers(markers.where((m) => !cleared.contains(m.cell)))
+        .withoutBarriers(cleared);
   }
 }

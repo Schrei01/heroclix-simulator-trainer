@@ -406,6 +406,7 @@ final class BoardSession {
     if (next == dimensions) return this;
     if (terrain.cells.keys.any((cell) => !next.contains(cell)) ||
         terrain.indoorCells.any((cell) => !next.contains(cell)) ||
+        terrain.barriers.keys.any((a) => !next.contains(a)) ||
         terrain.markers.any((m) => !next.contains(m.cell)) ||
         terrain.debrisCells.any((cell) => !next.contains(cell)) ||
         walls.edges.values.any((edge) => !edge.isInternal(next)) ||
@@ -589,6 +590,7 @@ final class BoardSession {
     final terrainChanged =
         targets.any(terrain.cells.containsKey) ||
         targets.any(terrain.indoorCells.contains) ||
+        targets.any(terrain.barriers.containsKey) ||
         targets.any(terrain.debrisCells.contains) ||
         targets.any(terrain.marked) ||
         terrain.transitions.any(touches);
@@ -625,6 +627,7 @@ final class BoardSession {
       {
         ...terrain.cells.keys,
         ...terrain.debrisCells,
+        ...terrain.barriers.keys,
         ...terrain.markers.map((m) => m.cell),
       },
       TerrainType.clear,
@@ -665,6 +668,9 @@ final class BoardSession {
     }
     if (terrain.cells.keys.any((cell) => !dimensions.contains(cell)) ||
         terrain.indoorCells.any((cell) => !dimensions.contains(cell)) ||
+        terrain.barriers.keys.any(
+          (a) => !dimensions.contains(a) || characters.at(a) != null,
+        ) ||
         terrain.markers.any((m) => !dimensions.contains(m.cell)) ||
         terrain.debrisCells.any((cell) => !dimensions.contains(cell)) ||
         walls.edges.values.any((edge) => !edge.isInternal(dimensions)) ||

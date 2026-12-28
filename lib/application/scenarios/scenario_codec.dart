@@ -59,6 +59,14 @@ final class ScenarioCodec {
             'speed': figure.speed,
             if (figure.speedPower != null)
               'speedPower': figure.speedPower!.name,
+            if (figure.defensePower != null)
+              'defensePower': figure.defensePower!.name,
+            if (figure.stats != unknownStats)
+              'defenseStats': {
+                'printed': figure.stats.printed,
+                'points': figure.stats.points,
+                'keywords': figure.stats.keywords,
+              },
             if (figure.attackPower != null)
               'attackPower': figure.attackPower!.name,
             if (figure.combat != freshCombat)
@@ -89,6 +97,11 @@ final class ScenarioCodec {
       'environment': layers['environment'],
       'indoorCells': layers['indoorCells'],
       'debrisCells': layers['debrisCells'],
+      if (state.terrain.barriers.isNotEmpty)
+        'barriers': [
+          for (final e in state.terrain.barriers.entries)
+            {'cell': e.key.label, 'team': e.value},
+        ],
       if (state.terrain.markers.isNotEmpty)
         'pacMarkers': [
           for (final m in state.terrain.markers)
@@ -183,6 +196,8 @@ final class ScenarioCodec {
         if (version != 1) 'transitions',
         if (version == 4 || version == 5) ...{'environment', 'indoorCells'},
         if (version == 5) 'debrisCells',
+        if (version == 5 && source is Map && source.containsKey('barriers'))
+          'barriers',
         if (version == 5 && source is Map && source.containsKey('pacMarkers'))
           'pacMarkers',
       });
@@ -268,7 +283,12 @@ final class ScenarioCodec {
           'speed',
           if (version == 5 && value is Map && value.containsKey('speedPower'))
             'speedPower',
-          for (final key in ['attackPower', 'combat'])
+          for (final key in [
+            'attackPower',
+            'defensePower',
+            'defenseStats',
+            'combat',
+          ])
             if (version == 5 && value is Map && value.containsKey(key)) key,
           'range',
           if (version != 1) ...['visionAbilities', 'size'],
@@ -332,6 +352,29 @@ final class ScenarioCodec {
         if (data.containsKey('speedPower') && power == null) {
           throw const FormatException('Poder de velocidad desconocido.');
         }
+        final defense = DefensePower.values
+            .where((p) => p.name == data['defensePower'])
+            .firstOrNull;
+        if (data.containsKey('defensePower') && defense == null) {
+          throw const FormatException('Poder de defensa desconocido.');
+        }
+        var stats = unknownStats;
+        if (data.containsKey('defenseStats')) {
+          final v = object(data['defenseStats'], {
+            'printed',
+            'points',
+            'keywords',
+          });
+          final keys = v['keywords'];
+          if (keys is! String || keys.length > 300) {
+            throw const FormatException('Palabras clave inválidas.');
+          }
+          stats = (
+            printed: v['printed'] == null ? null : integer(v['printed'], 0, 99),
+            points: v['points'] == null ? null : integer(v['points'], 0, 99999),
+            keywords: keys,
+          );
+        }
         final attack = AttackPower.values
             .where((p) => p.name == data['attackPower'])
             .firstOrNull;
@@ -363,6 +406,8 @@ final class ScenarioCodec {
             ),
             speedPower: power,
             attackPower: attack,
+            defensePower: defense,
+            stats: stats,
             combat: combat,
             speed: integer(data['speed'], 0, 99),
             range: integer(data['range'], 0, 99),
@@ -411,11 +456,31 @@ final class ScenarioCodec {
           effects.add((cell: cell, owner: owner as String?));
         }
       }
+      final barriers = <CellCoordinate, String>{};
+      if (root.containsKey('barriers')) {
+        final items = root['barriers'];
+        if (items is! List || items.length > dimensions.cellCount) {
+          throw const FormatException('Barreras inválidas.');
+        }
+        for (final item in items) {
+          final b = object(item, {'cell', 'team'});
+          final a = CellCoordinate.parse(text(b['cell'], 12)),
+              team = text(b['team'], 32);
+          if (!dimensions.contains(a) ||
+              barriers.containsKey(a) ||
+              characters.at(a) != null ||
+              layers.terrain.at(a).type == TerrainType.blocking ||
+              !teams.any((t) => t.id == team)) {
+            throw const FormatException('Barrera inválida.');
+          }
+          barriers[a] = team;
+        }
+      }
       final session = BoardSession.restore(
         dimensions: dimensions,
         teams: teams,
         characters: characters,
-        terrain: layers.terrain.withMarkers(effects),
+        terrain: layers.terrain.withMarkers(effects).withBarriers(barriers),
         walls: layers.walls,
         nextCharacter: integer(
           counters['nextCharacter'],
